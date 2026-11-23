@@ -8,7 +8,7 @@ export const admin: Routes = [
       {
         path: 'admin',
         loadComponent: () =>
-          import('./admin/admin').then((m) => m.Admin),
+          import('./admin/dashboard/admin').then((m) => m.Admin),
         data: {
           parentTitle: 'pageHeader.dashboards',
           subParentTitle: '',
@@ -19,7 +19,7 @@ export const admin: Routes = [
        {
         path: 'finance',
         loadComponent: () =>
-          import('./finance/finance').then((m) => m.Finance),
+          import('./finance/dashboard/finance').then((m) => m.Finance),
         data: {
           parentTitle: 'pageHeader.dashboards',
           subParentTitle: '',
@@ -30,7 +30,7 @@ export const admin: Routes = [
        {
         path: 'HR',
         loadComponent: () =>
-          import('./HR/HR').then((m) => m.HR),
+          import('./HR/dashboard/HR').then((m) => m.HR),
         data: {
           parentTitle: 'pageHeader.dashboards',
           subParentTitle: '',
@@ -41,7 +41,7 @@ export const admin: Routes = [
        {
         path: 'manager',
         loadComponent: () =>
-          import('./manager/manager').then((m) => m.Manager),
+          import('./manager/dashboard/manager').then((m) => m.Manager),
         data: {
           parentTitle: 'pageHeader.dashboards',
           subParentTitle: '',
@@ -52,7 +52,7 @@ export const admin: Routes = [
        {
         path: 'students',
         loadComponent: () =>
-          import('./students/students').then((m) => m.Students),
+          import('./students/dashboard/students').then((m) => m.Students),
         data: {
           parentTitle: 'pageHeader.dashboards',
           subParentTitle: '',
@@ -63,7 +63,7 @@ export const admin: Routes = [
        {
         path: 'teachers',
         loadComponent: () =>
-          import('./teachers/teachers').then((m) => m.Teachers),
+          import('./teachers/dashboard/teachers').then((m) => m.Teachers),
         data: {
           parentTitle: 'pageHeader.dashboards',
           subParentTitle: '',

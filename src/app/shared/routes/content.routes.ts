@@ -1,6 +1,6 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
-import { dashboardRoutingModule } from '../../components/dashboards/dashboards.routes';
+import { dashboardRoutingModule } from '../../feutures/dashboards.routes';
 
 
 

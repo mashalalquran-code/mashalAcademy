@@ -97,7 +97,14 @@ export class NavService implements OnDestroy {
           path: '/dashboards/admin',
           title: 'Admin',
           type: 'link',
+          dirchange: false,
+          children: [
+        {
+          path: '/dashboards/finance',
+          title: 'Finance',
+          type: 'link',
           dirchange: false
+        },]
         },
          {
           path: '/dashboards/finance',
@@ -121,7 +128,179 @@ export class NavService implements OnDestroy {
           path: '/dashboards/students',
           title: 'Students',
           type: 'link',
+          dirchange: false,
+           children: [
+        {
+          path: '/students/my-courses',
+          title: 'MY Courses',
+          type: 'link',
           dirchange: false
+        },
+        {
+          path: '/students/daily-lessons',
+          title: 'Daily Lessons',
+          type: 'link',
+          dirchange: false
+        },
+        {
+          path: '/students/class-schedule',
+          title: 'Class Schedule',
+          type: 'link',
+          dirchange: false
+        },
+        {
+          path: '/students/attendance',
+          title: 'Attendance',
+          type: 'link',
+          dirchange: false
+        },
+        {
+          path: '/students/assignments',
+          title: 'Assignments',
+          type: 'link',
+          dirchange: false
+        },
+        {
+          path: '/students/homework',
+          title: 'Homework',
+          type: 'link',
+          dirchange: false
+        },
+        {
+          path: '/students/exams',
+          title: 'Exams',
+          type: 'link',
+          dirchange: false
+        },
+        {
+          path: '/students/exam-results',
+          title: 'Exam Results',
+          type: 'link',
+          dirchange: false
+        },
+         {
+          path: '/students/grades-performance',
+          title: 'Grades & Performance',
+          type: 'link',
+          dirchange: false
+        },
+         {
+          path: '/students/learning-progress',
+          title: 'Learning Progress',
+          type: 'link',
+          dirchange: false
+        },
+         {
+          path: '/students/study-materials',
+          title: 'Study Materials',
+          type: 'link',
+          dirchange: false
+        },
+         {
+          path: '/students/live-classes',
+          title: 'Live Classes',
+          type: 'link',
+          dirchange: false
+        },
+         {
+          path: '/students/recorded-lessons',
+          title: 'Recorded Lessons',
+          type: 'link',
+          dirchange: false
+        },
+         {
+          path: '/students/teacher-feedback',
+          title: 'Teacher Feedback',
+          type: 'link',
+          dirchange: false
+        },
+         {
+          path: '/students/my-fees',
+          title: 'My Fees',
+          type: 'link',
+          dirchange: false
+        },
+         {
+          path: '/students/pyment-history',
+          title: 'Payment History',
+          type: 'link',
+          dirchange: false
+        },
+         {
+          path: '/students/invoices-receipts',
+          title: 'Invoices & Receipts',
+          type: 'link',
+          dirchange: false
+        },
+         {
+          path: '/students/certificates',
+          title: 'Certificates',
+          type: 'link',
+          dirchange: false
+        },
+         {
+          path: '/students/announcements',
+          title: 'Announcements',
+          type: 'link',
+          dirchange: false
+        },
+         {
+          path: '/students/notifications',
+          title: 'Notifications',
+          type: 'link',
+          dirchange: false
+        },
+         {
+          path: '/students/messages',
+          title: 'Messages',
+          type: 'link',
+          dirchange: false
+        },
+         {
+          path: '/students/calendar',
+          title: 'Calendar',
+          type: 'link',
+          dirchange: false
+        },
+         {
+          path: '/students/academic-history',
+          title: 'Academic History',
+          type: 'link',
+          dirchange: false
+        },
+         {
+          path: '/students/learning-resources',
+          title: 'Learning Resources',
+          type: 'link',
+          dirchange: false
+        },
+         {
+          path: '/students/support-help-center',
+          title: 'Support & Help Center',
+          type: 'link',
+          dirchange: false
+        },
+         {
+          path: '/students/feedback-complaints',
+          title: 'Feedback & Complaints',
+          type: 'link',
+          dirchange: false
+        },
+         {
+          path: '/students/settings',
+          title: 'Settings',
+          type: 'link',
+          dirchange: false
+        },
+         {
+          path: '/students/feedback-complaints',
+          title: 'Feedback & Complaints',
+          type: 'link',
+          dirchange: false
+        },
+
+
+      ]
         },
          {
           path: '/dashboards/teachers',
