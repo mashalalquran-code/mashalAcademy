@@ -21,14 +21,7 @@ import { TranslatePipe } from '@ngx-translate/core';
   selector: 'app-create-student',
   standalone: true,
   imports: [
-    CommonModule,
-    FormsModule,
-    FlatpickrDirective,
-    SpkSalesCards,
-    SpkApexcharts,
-    SpkDropdowns,
-    SpkReusableTables,
-    TranslatePipe,
+   
   ],
   providers: [
     provideFlatpickrDefaults(),
@@ -37,17 +30,6 @@ import { TranslatePipe } from '@ngx-translate/core';
   styleUrl: './create-student.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Admin {
-  readonly salesData = sales;
-
-  rangeValue: { from: Date; to: Date } = {
-    from: new Date(),
-    to: this.addDays(new Date(), 10),
-  };
-
-  private addDays(date: Date, days: number): Date {
-    const result = new Date(date);
-    result.setDate(result.getDate() + days);
-    return result;
-  }
+export class CreateStudent {
+ 
 }

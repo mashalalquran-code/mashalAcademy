@@ -1,8 +1,9 @@
-import { Injectable, OnDestroy } from '@angular/core';
-import { Subject, BehaviorSubject, fromEvent } from 'rxjs';
-import { takeUntil, debounceTime } from 'rxjs/operators';
-import { Router } from '@angular/router';
-// Menu
+import { Injectable, OnDestroy, effect, inject } from '@angular/core';
+import { Subject, BehaviorSubject, fromEvent, debounceTime, takeUntil, filter } from 'rxjs';
+import { Router, NavigationEnd } from '@angular/router';
+import { AcademyAuthService } from './academy-auth.service';
+import type { UserRole } from '../models/auth.model';
+
 export interface Menu {
   headTitle?: string;
   path?: string;
@@ -17,76 +18,144 @@ export interface Menu {
   children?: Menu[];
   target?: boolean;
   dirchange?: boolean;
+  roles?: UserRole[];
 }
 
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable({ providedIn: 'root' })
 export class NavService implements OnDestroy {
-  private unsubscriber: Subject<any> = new Subject();
-  public screenWidth: BehaviorSubject<number> = new BehaviorSubject(
-    window.innerWidth
-  );
+  private readonly academyAuth = inject(AcademyAuthService);
+  private readonly unsubscriber = new Subject<void>();
 
-  // Search Box
+  public screenWidth = new BehaviorSubject<number>(window.innerWidth);
   public search = false;
-
-  // Language
   public language = false;
-
-  // Mega Menu
   public megaMenu = false;
   public levelMenu = false;
-  public megaMenuColapse: boolean = window.innerWidth < 1199 ? true : false;
-
-  // Collapse Sidebar
-  public collapseSidebar: boolean = window.innerWidth < 991 ? true : false;
-
-  // For Horizontal Layout Mobile
-  public horizontal: boolean = window.innerWidth < 991 ? false : true;
-
-  // Full screen
+  public megaMenuColapse = window.innerWidth < 1199;
+  public collapseSidebar = window.innerWidth < 991;
+  public horizontal = window.innerWidth >= 991;
   public fullScreen = false;
   active: any;
+
+  // Keep the existing public API used by the Zynix sidebar.
+  public MENUITEMS: Menu[] = [];
+  public items = new BehaviorSubject<Menu[]>([]);
+
   constructor(private router: Router) {
-    this.setScreenWidth(window.innerWidth);
+    effect(() => {
+      const role = this.academyAuth.role();
+      const menus = role ? this.filterMenuByRole(this.allMenus, role) : [];
+      this.MENUITEMS = menus;
+      this.items.next(menus);
+    });
+
     fromEvent(window, 'resize')
       .pipe(debounceTime(1000), takeUntil(this.unsubscriber))
-      .subscribe((evt: any) => {
-        this.setScreenWidth(evt.target.innerWidth);
-        if (evt.target.innerWidth < 991) {
-          this.collapseSidebar = true;
-          this.megaMenu = false;
-          this.levelMenu = false;
+      .subscribe(() => {
+        const width = window.innerWidth;
+        this.setScreenWidth(width);
+        if (width < 991) {
+          this.closeMobileSidebar();
         }
-        if (evt.target.innerWidth < 1199) {
+        if (width < 1199) {
           this.megaMenuColapse = true;
         }
       });
-    if (window.innerWidth < 991) {
-      // Detect Route change sidebar close
-      this.router.events.subscribe((event: any) => {
-        this.collapseSidebar = true;
-        this.megaMenu = false;
-        this.levelMenu = false;
+
+    this.router.events
+      .pipe(
+        filter(event => event instanceof NavigationEnd),
+        takeUntil(this.unsubscriber),
+      )
+      .subscribe(() => {
+        if (window.innerWidth < 991) {
+          this.closeMobileSidebar();
+        }
       });
-    }
   }
 
-  ngOnDestroy() {
-    this.unsubscriber.next;
-    this.unsubscriber.complete();
+  private closeMobileSidebar(): void {
+    this.collapseSidebar = true;
+    this.megaMenu = false;
+    this.levelMenu = false;
   }
 
   private setScreenWidth(width: number): void {
     this.screenWidth.next(width);
   }
 
-  MENUITEMS: Menu[] = [
+  private filterMenuByRole(
+    menus: Menu[],
+    role: UserRole,
+    inheritedAccess = false,
+  ): Menu[] {
+    return menus.flatMap(menu => {
+      const allowed = menu.roles
+        ? menu.roles.includes(role)
+        : inheritedAccess;
+
+      if (!allowed) return [];
+      if (!menu.children) return [{ ...menu }];
+
+      const children = this.filterMenuByRole(menu.children, role, allowed);
+      return children.length ? [{ ...menu, children }] : [];
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.unsubscriber.next();
+    this.unsubscriber.complete();
+    this.screenWidth.complete();
+    this.items.complete();
+  }
+
+  private readonly allMenus: Menu[] = [
     // Dashboard
-    { headTitle: 'Dashboards' },
+    { headTitle: 'Admin', roles: ['admin'] },
     {
-      title: 'Dashboards',
+      title: 'Admin',
+      roles: ['admin'],
+      icon: `<svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 256 256"><rect width="256" height="256" fill="none"></rect><path d="M104,216V152h48v64h64V120a8,8,0,0,0-2.34-5.66l-80-80a8,8,0,0,0-11.32,0l-80,80A8,8,0,0,0,40,120v96Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"></path></svg>`,
+      type: 'sub',
+      selected: false,
+      active: false,
+      dirchange: false,
+      children: [
+      {
+      path: '/dashboards/admin',
+      title: 'Dashboard',
+      type: 'link',
+      dirchange: false,
+    },
+    {
+      path: '/dashboards/admin/create-student',
+      title: 'Create Student',
+      type: 'link',
+      dirchange: false,
+    },
+      ],
+    },
+     { headTitle: 'Finance', roles: ['finance'] },
+    {
+      title: 'Finance',
+      roles: ['finance'],
+      icon: `<svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 256 256"><rect width="256" height="256" fill="none"></rect><path d="M104,216V152h48v64h64V120a8,8,0,0,0-2.34-5.66l-80-80a8,8,0,0,0-11.32,0l-80,80A8,8,0,0,0,40,120v96Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"></path></svg>`,
+      type: 'sub',
+      selected: false,
+      active: false,
+      dirchange: false,
+      children: [
+       {
+          path: '/dashboards/finance',
+          title: 'Finance',
+          type: 'link',
+          dirchange: false
+        },
+  ]},
+   { headTitle: 'HR', roles: ['hr'] },
+    {
+      title: 'HR',
+      roles: ['hr'],
       icon: `<svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 256 256"><rect width="256" height="256" fill="none"></rect><path d="M104,216V152h48v64h64V120a8,8,0,0,0-2.34-5.66l-80-80a8,8,0,0,0-11.32,0l-80,80A8,8,0,0,0,40,120v96Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"></path></svg>`,
       type: 'sub',
       selected: false,
@@ -94,45 +163,43 @@ export class NavService implements OnDestroy {
       dirchange: false,
       children: [
         {
-          path: '/dashboards/admin',
-          title: 'Admin',
-          type: 'link',
-          dirchange: false,
-          children: [
-        {
-          path: '/dashboards/finance',
-          title: 'Finance',
-          type: 'link',
-          dirchange: false
-        },]
-        },
-         {
-          path: '/dashboards/finance',
-          title: 'Finance',
-          type: 'link',
-          dirchange: false
-        },
-         {
           path: '/dashboards/HR',
           title: 'HR',
           type: 'link',
           dirchange: false
         },
+  ]},
+   { headTitle: 'Manager', roles: ['manager'] },
+  {
+      title: 'Manager',
+      roles: ['manager'],
+      icon: `<svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 256 256"><rect width="256" height="256" fill="none"></rect><path d="M104,216V152h48v64h64V120a8,8,0,0,0-2.34-5.66l-80-80a8,8,0,0,0-11.32,0l-80,80A8,8,0,0,0,40,120v96Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"></path></svg>`,
+      type: 'sub',
+      selected: false,
+      active: false,
+      dirchange: false,
+      children: [
          {
           path: '/dashboards/manager',
           title: 'Manager',
           type: 'link',
           dirchange: false
         },
-         {
-          path: '/dashboards/students',
-          title: 'Students',
-          type: 'link',
-          dirchange: false,
-           children: [
+  ]},
+    { headTitle: 'Students', roles: ['student'] },
+  {
+      title: 'Students',
+      roles: ['student'],
+      icon: `<svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 256 256"><rect width="256" height="256" fill="none"></rect><path d="M104,216V152h48v64h64V120a8,8,0,0,0-2.34-5.66l-80-80a8,8,0,0,0-11.32,0l-80,80A8,8,0,0,0,40,120v96Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"></path></svg>`,
+      type: 'sub',
+      selected: false,
+      active: false,
+      dirchange: false,
+      children: [
+        { path: '/dashboards/students', title: 'Dashboard', type: 'link', dirchange: false },
         {
           path: '/students/my-courses',
-          title: 'MY Courses',
+          title: 'My Courses',
           type: 'link',
           dirchange: false
         },
@@ -292,46 +359,89 @@ export class NavService implements OnDestroy {
           type: 'link',
           dirchange: false
         },
-         {
-          path: '/students/feedback-complaints',
-          title: 'Feedback & Complaints',
-          type: 'link',
-          dirchange: false
-        },
-
-
-      ]
-        },
-         {
+  ]},
+   { headTitle: 'Teachers', roles: ['teacher'] },
+  {
+      title: 'Teachers',
+      roles: ['teacher'],
+      icon: `<svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 256 256"><rect width="256" height="256" fill="none"></rect><path d="M104,216V152h48v64h64V120a8,8,0,0,0-2.34-5.66l-80-80a8,8,0,0,0-11.32,0l-80,80A8,8,0,0,0,40,120v96Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"></path></svg>`,
+      type: 'sub',
+      selected: false,
+      active: false,
+      dirchange: false,
+      children: [
+        {
           path: '/dashboards/teachers',
           title: 'Teachers',
           type: 'link',
           dirchange: false
         },
-
-      ],
-    },
-
+  ]},
+    { headTitle: 'Parent', roles: ['parent'] },
     {
-      title: 'Error',
+      title: 'Parent',
+      roles: ['parent'],
+      icon: `<svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 256 256"><rect width="256" height="256" fill="none"></rect><path d="M104,216V152h48v64h64V120a8,8,0,0,0-2.34-5.66l-80-80a8,8,0,0,0-11.32,0l-80,80A8,8,0,0,0,40,120v96Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"></path></svg>`,
       type: 'sub',
-      icon: `<svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 256 256"><rect width="256" height="256" fill="none"></rect><circle cx="128" cy="128" r="96" fill="none" stroke="currentColor" stroke-miterlimit="10" stroke-width="16"></circle><line x1="128" y1="136" x2="128" y2="80" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"></line><circle cx="128" cy="172" r="12"></circle></svg>`,
       active: false,
+      selected: false,
       dirchange: false,
       children: [
-
-        {
-          title: 'Error 404',
-          dirchange: false,
-          type: 'link',
-          active: false,
-          selected: false,
-          path: '/error/error404',
-        },
-       
+        { path: '/dashboards/parent', title: 'Dashboard', type: 'link', dirchange: false },
       ],
     },
+    {
+  headTitle: 'Account',
 
+  roles: [
+    'admin',
+    'hr',
+    'finance',
+    'manager',
+    'student',
+    'teacher',
+    'parent',
+  ],
+},
+
+{
+  path: '/account/security',
+
+  title: 'Account Security',
+
+  type: 'link',
+
+  icon: `
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      class="side-menu__icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/>
+      <path d="m9 12 2 2 4-4"/>
+    </svg>
+  `,
+
+  active: false,
+
+  selected: false,
+
+  dirchange: false,
+
+  roles: [
+    'admin',
+    'hr',
+    'finance',
+    'manager',
+    'student',
+    'teacher',
+    'parent',
+  ],
+},
   ];
-  items = new BehaviorSubject<Menu[]>(this.MENUITEMS);
 }

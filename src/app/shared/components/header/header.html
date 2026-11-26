@@ -10,7 +10,7 @@
       <!-- Start::header-element -->
       <div class="header-element">
         <div class="horizontal-logo">
-          <a [routerLink]="'/dashboards/sales'" class="header-logo">
+          <a [routerLink]="dashboardUrl()" class="header-logo">
             <img src="./assets/images/brand-logos/desktop-logo.png" alt="Mashalify" class="desktop-logo">
             <img src="./assets/images/brand-logos/toggle-logo.png" alt="Mashalify" class="toggle-logo">
             <img src="./assets/images/brand-logos/desktop-dark.png" alt="Mashalify" class="desktop-dark">
@@ -517,7 +517,7 @@
               <img src="./assets/images/faces/2.jpg" alt="img" class="avatar avatar-sm avatar-rounded mb-0">
             </div>
             <div class="xl:block hidden leading-none">
-              <span class="text-sm leading-none dark:text-defaulttextcolor/70">Mr. Jack</span>
+              <span class="text-sm leading-none dark:text-defaulttextcolor/70">{{ currentUser()?.username }}</span>
             </div>
           </div>
         </a>
@@ -528,9 +528,10 @@
           <li>
             <div class="py-2 px-4 text-center block">
               <span class="font-semibold">
-                Mr.Jack Miller
+                {{ currentUser()?.username }}
               </span>
-              <span class="block text-xs text-textmuted dark:text-textmuted/50">{{ 'header.designer' | translate }}</span>
+              <span class="block text-xs text-textmuted dark:text-textmuted/50">{{ currentUser()?.role }}</span>
+              <span class="block text-xs break-all">{{ currentUser()?.email }}</span>
             </div>
           </li>
           <li><a href="javascript:void(0);" class="ti-dropdown-item flex items-center"><i
@@ -544,13 +545,38 @@
           <li><a href="javascript:void(0);" class="ti-dropdown-item flex items-center"><i
                 class="ti ti-settings text-info ings me-2 text-[1rem]"></i>{{ 'header.settings' | translate }}</a>
           </li>
+          <li>
+
+  <a
+    routerLink="/account/security"
+    class="ti-dropdown-item flex items-center"
+  >
+
+    <i
+      class="ri-shield-check-line text-primary me-2 text-[1rem]"
+    ></i>
+
+    Account Security
+
+  </a>
+
+</li>
           <li class="!border-t-0 "><a href="javascript:void(0);" class="ti-dropdown-item flex items-center"><i
                 class="ti ti-headset text-warning set me-2 text-[1rem]"></i>{{ 'header.support' | translate }}</a>
           </li>
           <li class="py-2 px-3 ">
-            <a href="javascript:void(0);"
-              class=" ti-btn ti-btn-primary btn-wave !border-0 me-0 !m-0 waves-effect waves-light w-full"
-              data-bs-toggle="dropdown" aria-expanded="false"> {{ 'header.logout' | translate }}</a>
+            <button type="button"
+              class="ti-btn ti-btn-primary btn-wave !border-0 me-0 !m-0 waves-effect waves-light w-full"
+              (click)="logout()" [disabled]="isLoggingOut()" [attr.aria-busy]="isLoggingOut()">
+              @if (isLoggingOut()) {
+                <i class="ti ti-loader animate-spin" aria-hidden="true"></i> ...
+              } @else {
+                {{ 'header.logout' | translate }}
+              }
+            </button>
+            @if (logoutError()) {
+              <p class="text-danger text-xs mt-2" role="alert">{{ logoutError() }}</p>
+            }
           </li>
         </ul>
       </li>

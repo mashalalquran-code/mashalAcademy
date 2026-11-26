@@ -1,3 +1,8 @@
+import { signal, computed } from '@angular/core';
+import { finalize } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { AcademyAuthService } from '../../services/academy-auth.service';
+import { DASHBOARD_ROUTES } from '../../constants/dashboard-routes';
 import { ChangeDetectorRef, DestroyRef, inject, Component, DOCUMENT, ElementRef, HostListener, Inject, Renderer2 } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -27,6 +32,38 @@ interface Item {
 })
 
 export class Header {
+  private readonly academyAuth = inject(AcademyAuthService);
+  readonly currentUser = this.academyAuth.currentUser;
+  readonly isLoggingOut = signal(false);
+  readonly logoutError = signal('');
+  readonly dashboardUrl = computed(() => {
+    const role = this.academyAuth.role();
+    return role ? DASHBOARD_ROUTES[role] : '/';
+  });
+
+  logout(): void {
+    if (this.isLoggingOut()) return;
+    this.isLoggingOut.set(true);
+    this.logoutError.set('');
+    this.academyAuth.logout().pipe(
+      finalize(() => this.isLoggingOut.set(false)),
+    ).subscribe({
+      next: () => {
+        this.academyAuth.clearSession();
+        localStorage.removeItem('selectedItem');
+        void this.router.navigateByUrl('/auth/login', { replaceUrl: true });
+      },
+      error: (error: HttpErrorResponse) => {
+        if (error.status === 401 && !this.academyAuth.isAuthenticated()) {
+          localStorage.removeItem('selectedItem');
+          void this.router.navigateByUrl('/auth/login', { replaceUrl: true });
+          return;
+        }
+        this.logoutError.set('Unable to confirm logout. Please try again.');
+      },
+    });
+  }
+
   readonly language = inject(LanguageService);
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
@@ -68,7 +105,7 @@ export class Header {
     // this.updateSelectedItem();
     // If there's no selected item stored, set a default one
     if (!storedSelectedItem) {
-      this.selectedItem = "Sales Dashboard"; // You can set any default item here
+      this.selectedItem = "Dashboard"; // You can set any default item here
       localStorage.setItem('selectedItem', this.selectedItem);
     } else {
       this.selectedItem = storedSelectedItem;

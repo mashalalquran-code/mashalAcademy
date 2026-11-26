@@ -51,7 +51,7 @@ export class AuthService {
     } else {
       return false;
     }
-  }
+  } 
 
   registerWithEmail(email: string, password: string) {
     return this.afu

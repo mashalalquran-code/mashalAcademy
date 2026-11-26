@@ -2,7 +2,7 @@
 // `ng build` replaces `environment.ts` with `environment.prod.ts`.
 // The list of file replacements can be found in `angular.json`.
 export const environment = {
-  production: true,
+  production: false,
   firebase: {
      apiKey: '********************************',
     authDomain: '********************************',
@@ -12,6 +12,7 @@ export const environment = {
     appId: '********************************',
     measurementId: '********************************',
   },
+  apiUrl: 'http://localhost:3000/api',
 };
 
 /*

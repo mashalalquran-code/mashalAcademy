@@ -1,21 +1,20 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
-import { dashboardRoutingModule } from '../../feutures/dashboards.routes';
+import {
+  accountRoutes,
+} from '../../feutures/account/account.routes';
 
-
+import {
+  dashboardRoutingModule,
+} from '../../feutures/dashboards.routes';
 
 export const content: Routes = [
-
-  {
-    path: '', children: [
-      ...dashboardRoutingModule.routes,
-
-    ]
-  }
+  ...dashboardRoutingModule.routes,
+  ...accountRoutes,
 ];
-@NgModule({
-  imports: [RouterModule.forRoot(content)],
 
-  exports: [RouterModule]
+@NgModule({
+  imports: [RouterModule.forChild(content)],
+  exports: [RouterModule],
 })
-export class SaredRoutingModule { }
+export class SharedRoutingModule {}

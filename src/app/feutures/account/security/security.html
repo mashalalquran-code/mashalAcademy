@@ -1,0 +1,861 @@
+<div class="security-page">
+
+  <!-- Page Header -->
+
+  <div class="security-heading">
+
+    <div>
+
+      <div class="security-breadcrumb">
+        Account / Security
+      </div>
+
+      <h1>Account Security</h1>
+
+      <p class="text-textmuted">
+        Manage your connected sessions
+        and protect your academy account.
+      </p>
+
+    </div>
+
+    <button
+      type="button"
+      class="ti-btn ti-btn-primary"
+      [disabled]="isLoading() || isProcessing()"
+      (click)="loadSessions()"
+    >
+
+      <i
+        class="ri-refresh-line"
+        [class.security-spin]="isLoading()"
+      ></i>
+
+      Refresh Sessions
+
+    </button>
+
+  </div>
+
+  <!-- Error Message -->
+
+  @if (errorMessage()) {
+
+    <div class="security-alert error" role="alert">
+
+      <i class="ri-error-warning-line"></i>
+
+      <span>{{ errorMessage() }}</span>
+
+      <button
+        type="button"
+        aria-label="Dismiss error"
+        (click)="errorMessage.set('')"
+      >
+        <i class="ri-close-line"></i>
+      </button>
+
+    </div>
+
+  }
+
+  <!-- Success Message -->
+
+  @if (successMessage()) {
+
+    <div class="security-alert success" role="status">
+
+      <i class="ri-checkbox-circle-line"></i>
+
+      <span>{{ successMessage() }}</span>
+
+      <button
+        type="button"
+        aria-label="Dismiss message"
+        (click)="successMessage.set('')"
+      >
+        <i class="ri-close-line"></i>
+      </button>
+
+    </div>
+
+  }
+
+  <!-- Overview Cards -->
+
+  <div class="security-stats">
+
+    <div class="box security-stat">
+
+      <div class="box-body">
+
+        <div class="stat-top">
+
+          <span class="stat-icon purple">
+            <i class="ri-device-line"></i>
+          </span>
+
+          <span class="stat-caption">
+            Sessions
+          </span>
+
+        </div>
+
+        <div class="stat-label">
+          Active Sessions
+        </div>
+
+        <div class="stat-value">
+          {{ isLoading() ? '...' : totalSessions() }}
+        </div>
+
+        <div class="stat-note">
+          Connected to your account
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="box security-stat">
+
+      <div class="box-body">
+
+        <div class="stat-top">
+
+          <span class="stat-icon blue">
+            <i class="ri-computer-line"></i>
+          </span>
+
+          <span class="stat-caption">
+            Current
+          </span>
+
+        </div>
+
+        <div class="stat-label">
+          Current Platform
+        </div>
+
+        <div class="stat-value platform-value">
+          {{ currentSession()?.operatingSystem ?? 'Unavailable' }}
+        </div>
+
+        <div class="stat-note">
+          {{ currentSession()?.browser ?? 'No session information' }}
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="box security-stat">
+
+      <div class="box-body">
+
+        <div class="stat-top">
+
+          <span class="stat-icon green">
+            <i class="ri-shield-check-line"></i>
+          </span>
+
+          <span class="stat-caption">
+            Protection
+          </span>
+
+        </div>
+
+        <div class="stat-label">
+          Session Security
+        </div>
+
+        <div class="stat-value platform-value">
+          Token Rotation
+        </div>
+
+        <div class="stat-note text-success">
+          Enabled by system policy
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="box security-stat">
+
+      <div class="box-body">
+
+        <div class="stat-top">
+
+          <span class="stat-icon orange">
+            <i class="ri-fingerprint-line"></i>
+          </span>
+
+          <span class="stat-caption">
+            MFA
+          </span>
+
+        </div>
+
+        <div class="stat-label">
+          Two-Factor Authentication
+        </div>
+
+        <div class="stat-value platform-value">
+          Coming Soon
+        </div>
+
+        <div class="stat-note">
+          Not yet available
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Main Layout -->
+
+  <div class="security-layout">
+
+    <div class="security-main">
+
+      <!-- Current Session -->
+
+      @if (currentSession(); as current) {
+
+        <div class="box current-session-box">
+
+          <div class="box-header">
+
+            <div class="box-title">
+              Your Current Session
+            </div>
+<strong>
+  {{ formatIp(current.ipAddress) }}
+</strong>
+            <span class="current-badge">
+              <span class="status-dot"></span>
+              Current
+            </span>
+
+          </div>
+
+          <div class="box-body">
+
+            <div class="current-device">
+
+              <div class="device-icon large">
+
+                <i
+                  [class]="deviceIcon(current.deviceType)"
+                ></i>
+
+              </div>
+
+              <div>
+
+                <h3>
+                  {{ deviceName(current) }}
+                </h3>
+
+                <p class="text-textmuted">
+
+                  {{ current.deviceType }}
+
+                  @if (current.browserVersion) {
+                    · Version {{ current.browserVersion }}
+                  }
+
+                </p>
+
+              </div>
+
+            </div>
+
+            <div class="device-details">
+
+              <div class="detail-item">
+
+                <span>IP Address</span>
+
+                <strong>
+                  {{ current.ipAddress ?? 'Unknown' }}
+                </strong>
+                <strong>
+  {{ formatIp(current.ipAddress) }}
+</strong>
+
+              </div>
+
+              <div class="detail-item">
+
+                <span>Operating System</span>
+
+                <strong>
+                  {{ current.operatingSystem }}
+                </strong>
+
+              </div>
+
+              <div class="detail-item">
+
+                <span>Signed In</span>
+
+                <strong>
+                  {{ current.createdAt | date:'medium' }}
+                </strong>
+
+              </div>
+
+              <div class="detail-item">
+
+                <span>Last Token Refresh / Sign-in</span>
+
+                <strong>
+                  {{ current.lastUsedAt | date:'medium' }}
+                </strong>
+
+              </div>
+
+              <div class="detail-item">
+
+                <span>Session Expiration</span>
+
+                <strong>
+                  {{ current.expiresAt | date:'medium' }}
+                </strong>
+
+              </div>
+
+              <div class="detail-item">
+
+                <span>Device Model</span>
+
+                <strong>
+                  {{ current.deviceModel ?? 'Unknown' }}
+                </strong>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      }
+
+      <!-- Active Sessions -->
+
+      <div class="box">
+
+        <div class="box-header session-header">
+
+          <div>
+
+            <div class="box-title">
+              Active Sessions
+            </div>
+
+            <p class="text-textmuted text-xs">
+              Review and manage your connected sessions.
+            </p>
+
+          </div>
+
+          <span class="session-count">
+            {{ totalSessions() }} Sessions
+          </span>
+
+        </div>
+
+        <div class="box-body">
+
+          <!-- Search and Filter -->
+
+          <div class="session-toolbar">
+
+            <div class="session-search">
+
+              <i class="ri-search-line"></i>
+
+              <input
+                type="search"
+                class="form-control"
+                placeholder="Search browser, OS or IP..."
+                aria-label="Search sessions"
+                [value]="searchQuery()"
+                (input)="updateSearch($event)"
+              >
+
+            </div>
+
+            <select
+              class="form-select"
+              aria-label="Filter by device type"
+              [value]="deviceFilter()"
+              (change)="updateDeviceFilter($event)"
+            >
+
+              @for (type of deviceTypes; track type) {
+
+                <option [value]="type">
+                  {{ type }}
+                </option>
+
+              }
+
+            </select>
+
+            <button
+              type="button"
+              class="ti-btn ti-btn-light"
+              (click)="clearFilters()"
+            >
+              Reset
+            </button>
+
+          </div>
+
+          <!-- Loading -->
+
+          @if (isLoading()) {
+
+            <div class="security-loading" role="status">
+
+              <span class="security-spinner"></span>
+
+              <p>Loading secure sessions...</p>
+
+            </div>
+
+          } @else {
+
+            <!-- Session List -->
+
+            <div class="session-list">
+
+              @for (
+                session of filteredSessions();
+                track session.id
+              ) {
+
+                <article class="session-item">
+
+                  <div class="session-top">
+
+                    <div class="device-icon">
+
+                      <i
+                        [class]="deviceIcon(session.deviceType)"
+                      ></i>
+
+                    </div>
+
+                    <div class="session-info">
+
+                      <h4>
+                        {{ deviceName(session) }}
+                      </h4>
+
+                      <p>
+
+                        {{ session.deviceType }}
+
+                        ·
+
+                        {{ session.browserVersion ?? 'Unknown version' }}
+
+                      </p>
+
+                    </div>
+
+                    @if (session.isCurrent) {
+
+                      <span class="current-badge">
+                        Current
+                      </span>
+
+                    } @else {
+
+                      <button
+                        type="button"
+                        class="ti-btn ti-btn-soft-danger ti-btn-sm"
+                        [disabled]="isProcessing() || pendingAction() !== null"
+                        (click)="askRevoke(session)"
+                      >
+
+                        <i class="ri-logout-box-r-line"></i>
+
+                        Revoke
+
+                      </button>
+
+                    }
+
+                  </div>
+
+                  <div class="session-meta">
+
+                    <div>
+
+                      <span>IP Address</span>
+
+                      <strong>
+                        {{ session.ipAddress ?? 'Unknown' }}
+                      </strong>
+                      <strong>
+  {{ formatIp(session.ipAddress) }}
+</strong>
+
+                    </div>
+
+                    <div>
+
+                      <span>Signed In</span>
+
+                      <strong>
+                        {{ session.createdAt | date:'medium' }}
+                      </strong>
+
+                    </div>
+
+                    <div>
+
+                      <span>Last Refresh / Sign-in</span>
+
+                      <strong>
+                        {{ session.lastUsedAt | date:'medium' }}
+                      </strong>
+
+                    </div>
+
+                  </div>
+
+                </article>
+
+              } @empty {
+
+                <div class="security-empty">
+
+                  <i class="ri-device-line"></i>
+
+                  <h4>
+                    No sessions to display
+                  </h4>
+
+                  <p>
+                    No session matches your selected filters,
+                    or session information is unavailable.
+                  </p>
+
+                  <button
+                    type="button"
+                    class="ti-btn ti-btn-light"
+                    (click)="clearFilters()"
+                  >
+                    Clear Filters
+                  </button>
+
+                </div>
+
+              }
+
+            </div>
+
+          }
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Right Sidebar -->
+
+    <aside class="security-sidebar">
+
+      <!-- Account Information -->
+
+      <div class="box">
+
+        <div class="box-header">
+
+          <div class="box-title">
+            Account Information
+          </div>
+
+        </div>
+
+        <div class="box-body">
+
+          <div class="account-profile">
+
+            <div class="account-avatar">
+
+              {{ currentUser()?.username?.charAt(0)?.toUpperCase() ?? '?' }}
+
+            </div>
+
+            <h3>
+              {{ currentUser()?.username }}
+            </h3>
+
+            <p>
+              {{ currentUser()?.email }}
+            </p>
+
+            <span class="role-badge">
+              {{ currentUser()?.role | titlecase }}
+            </span>
+
+          </div>
+
+          <div class="account-detail">
+
+            <span>Account status</span>
+
+            <strong
+              [class.text-success]="currentUser()?.isActive"
+            >
+              {{ currentUser()?.isActive ? 'Active' : 'Unavailable' }}
+            </strong>
+
+          </div>
+
+          <div class="account-detail">
+
+            <span>Other sessions</span>
+
+            <strong>{{ otherSessions() }}</strong>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Security Features -->
+
+      <div class="box">
+
+        <div class="box-header">
+
+          <div class="box-title">
+            Account Protection
+          </div>
+
+        </div>
+
+        <div class="box-body">
+
+          <div class="protection-item">
+
+            <i class="ri-lock-password-line text-success"></i>
+
+            <div>
+              <strong>Password encryption</strong>
+              <span>Argon2id password hashing</span>
+            </div>
+
+          </div>
+
+          <div class="protection-item">
+
+            <i class="ri-key-2-line text-success"></i>
+
+            <div>
+              <strong>Secure refresh tokens</strong>
+              <span>HttpOnly cookie protection</span>
+            </div>
+
+          </div>
+
+          <div class="protection-item">
+
+            <i class="ri-refresh-line text-success"></i>
+
+            <div>
+              <strong>Token rotation</strong>
+              <span>Enabled</span>
+            </div>
+
+          </div>
+
+          <div class="protection-item">
+
+            <i class="ri-fingerprint-line text-textmuted"></i>
+
+            <div>
+              <strong>Two-factor authentication</strong>
+              <span>Coming in a later phase</span>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Security Notice -->
+
+      <div class="box">
+
+        <div class="box-body">
+
+          <div class="security-tip">
+
+            <i class="ri-information-line"></i>
+
+            <div>
+
+              <h4>Security Tip</h4>
+
+              <p>
+                If you notice an unfamiliar session,
+                revoke it immediately and review
+                your account security.
+              </p>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Logout All -->
+
+      <div class="box danger-zone">
+
+        <div class="box-header">
+
+          <div class="box-title text-danger">
+            Sign Out Everywhere
+          </div>
+
+        </div>
+
+        <div class="box-body">
+
+          <p class="text-textmuted">
+
+            Terminate all active sessions,
+            including your current session.
+
+          </p>
+
+          <button
+            type="button"
+            class="ti-btn ti-btn-danger w-full"
+            [disabled]="isLoading() || isProcessing() || pendingAction() !== null"
+            (click)="askLogoutAll()"
+          >
+
+            <i class="ri-logout-box-r-line"></i>
+
+            Logout All Devices
+
+          </button>
+
+        </div>
+
+      </div>
+
+    </aside>
+
+  </div>
+
+  <!-- Action Confirmation -->
+
+  @if (pendingAction(); as action) {
+
+    <section
+      class="security-confirmation"
+      role="region"
+      aria-labelledby="security-confirm-title"
+    >
+
+      <div class="confirmation-panel">
+
+        <div class="confirmation-icon">
+
+          <i class="ri-shield-cross-line"></i>
+
+        </div>
+
+        <h3 id="security-confirm-title">
+
+          {{ action.type === 'logout-all'
+            ? 'Logout All Devices?'
+            : 'Revoke Session?' }}
+
+        </h3>
+
+        @if (action.type === 'revoke') {
+
+          <p>
+
+            You are about to terminate the session for
+
+            <strong>
+              {{ deviceName(action.session) }}
+            </strong>.
+
+            This session will require a new login.
+
+          </p>
+
+        } @else {
+
+          <p>
+            All your active sessions will be terminated.
+            You will need to sign in again.
+          </p>
+
+        }
+
+        <div class="confirmation-actions">
+
+          <button
+            type="button"
+            class="ti-btn ti-btn-light"
+            [disabled]="isProcessing()"
+            (click)="cancelAction()"
+          >
+            Cancel
+          </button>
+
+          <button
+            type="button"
+            class="ti-btn ti-btn-danger"
+            [disabled]="isProcessing() || isLoading()"
+            (click)="confirmAction()"
+          >
+
+            @if (isProcessing()) {
+
+              <span class="security-spinner small"></span>
+
+              Processing...
+
+            } @else {
+
+              Confirm
+
+            }
+
+          </button>
+
+        </div>
+
+      </div>
+
+    </section>
+
+  }
+
+</div>

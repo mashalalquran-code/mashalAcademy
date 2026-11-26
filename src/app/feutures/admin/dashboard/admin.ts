@@ -16,13 +16,14 @@ import { SpkReusableTables } from '../../../../@spk/spk-reusable-tables/spk-reus
 
 import * as sales from '../../../shared/data/dashbaords/sales';
 import { TranslatePipe } from '@ngx-translate/core';
-
+import { RouterOutlet } from '@angular/router';
 @Component({
   selector: 'app-admin',
   standalone: true,
   imports: [
     CommonModule,
     FormsModule,
+    RouterOutlet,
     FlatpickrDirective,
     SpkSalesCards,
     SpkApexcharts,

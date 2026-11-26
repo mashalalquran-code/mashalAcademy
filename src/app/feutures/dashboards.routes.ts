@@ -1,85 +1,214 @@
-import { NgModule } from '@angular/core';
-import { RouterModule, Routes } from '@angular/router';
+import {
+  NgModule,
+} from '@angular/core';
+
+import {
+  RouterModule,
+  Routes,
+} from '@angular/router';
+
+import {
+  roleGuard,
+} from '../shared/guards/role.guard';
 
 export const admin: Routes = [
+
   {
     path: 'dashboards',
+
     children: [
+
+      // Admin
+
       {
         path: 'admin',
-        loadComponent: () =>
-          import('./admin/dashboard/admin').then((m) => m.Admin),
+
+        canActivate: [roleGuard],
+
         data: {
-          parentTitle: 'pageHeader.dashboards',
-          subParentTitle: '',
-          childTitle: 'pageHeader.admin',
+          roles: ['admin'],
         },
-        title: 'Mashalify - Admin',
+
+        children: [
+
+          {
+            path: '',
+            pathMatch: 'full',
+
+            loadComponent: () =>
+              import('./admin/dashboard/admin')
+                .then(m => m.Admin),
+
+            data: {
+              parentTitle:
+                'pageHeader.dashboards',
+
+              subParentTitle: '',
+
+              childTitle:
+                'pageHeader.admin',
+            },
+
+            title: 'Mashalify - Admin',
+          },
+
+          {
+            path: 'create-student',
+
+            canActivate: [roleGuard],
+
+            loadComponent: () =>
+              import(
+                './admin/create-student/create-student'
+              ).then(m => m.CreateStudent),
+
+            data: {
+              roles: ['admin'],
+
+              parentTitle:
+                'pageHeader.dashboards',
+
+              subParentTitle:
+                'pageHeader.admin',
+
+              childTitle:
+                'pageHeader.create-student',
+            },
+
+            title:
+              'Mashalify - Create Student',
+          },
+
+        ],
       },
-       {
+
+      // Finance
+
+      {
         path: 'finance',
-        loadComponent: () =>
-          import('./finance/dashboard/finance').then((m) => m.Finance),
+
+        canActivate: [roleGuard],
+
         data: {
-          parentTitle: 'pageHeader.dashboards',
-          subParentTitle: '',
-          childTitle: 'pageHeader.finance',
+          roles: ['finance'],
         },
+
+        loadComponent: () =>
+          import('./finance/dashboard/finance')
+            .then(m => m.Finance),
+
         title: 'Mashalify - Finance',
       },
-       {
+
+      // HR
+
+      {
         path: 'HR',
-        loadComponent: () =>
-          import('./HR/dashboard/HR').then((m) => m.HR),
+
+        canActivate: [roleGuard],
+
         data: {
-          parentTitle: 'pageHeader.dashboards',
-          subParentTitle: '',
-          childTitle: 'pageHeader.HR',
+          roles: ['hr'],
         },
+
+        loadComponent: () =>
+          import('./HR/dashboard/HR')
+            .then(m => m.HR),
+
         title: 'Mashalify - HR',
       },
-       {
+
+      // Manager
+
+      {
         path: 'manager',
-        loadComponent: () =>
-          import('./manager/dashboard/manager').then((m) => m.Manager),
+
+        canActivate: [roleGuard],
+
         data: {
-          parentTitle: 'pageHeader.dashboards',
-          subParentTitle: '',
-          childTitle: 'pageHeader.manager',
+          roles: ['manager'],
         },
+
+        loadComponent: () =>
+          import('./manager/dashboard/manager')
+            .then(m => m.Manager),
+
         title: 'Mashalify - Manager',
       },
-       {
+
+      // Student
+
+      {
         path: 'students',
-        loadComponent: () =>
-          import('./students/dashboard/students').then((m) => m.Students),
+
+        canActivate: [roleGuard],
+
         data: {
-          parentTitle: 'pageHeader.dashboards',
-          subParentTitle: '',
-          childTitle: 'pageHeader.students',
+          roles: ['student'],
         },
+
+        loadComponent: () =>
+          import('./students/dashboard/students')
+            .then(m => m.Students),
+
         title: 'Mashalify - Students',
       },
-       {
+
+      // Teacher
+
+      {
         path: 'teachers',
-        loadComponent: () =>
-          import('./teachers/dashboard/teachers').then((m) => m.Teachers),
+
+        canActivate: [roleGuard],
+
         data: {
-          parentTitle: 'pageHeader.dashboards',
-          subParentTitle: '',
-          childTitle: 'pageHeader.teachers',
+          roles: ['teacher'],
         },
+
+        loadComponent: () =>
+          import('./teachers/dashboard/teachers')
+            .then(m => m.Teachers),
+
         title: 'Mashalify - Teachers',
       },
+
+      // Parent
+
+      {
+        path: 'parent',
+
+        canActivate: [roleGuard],
+
+        data: {
+          roles: ['parent'],
+        },
+
+        loadComponent: () =>
+          import('./parent/dashboard/parent')
+            .then(m => m.Parent),
+
+        title: 'Mashalify - Parent',
+      },
+
     ],
-    
+
   },
+
 ];
 
 @NgModule({
-  imports: [RouterModule.forChild(admin)],
-  exports: [RouterModule],
+
+  imports: [
+    RouterModule.forChild(admin),
+  ],
+
+  exports: [
+    RouterModule,
+  ],
+
 })
 export class dashboardRoutingModule {
+
   static routes = admin;
+
 }
