@@ -45,7 +45,36 @@ export const routes: Routes = [
       import('./authentication/login/login')
         .then(m => m.Login),
   },
+{
+  path: 'auth/forgot-password',
 
+  loadComponent: () =>
+    import(
+      './authentication/forgot-password/forgot-password'
+    ).then(m => m.ForgotPassword),
+
+  title: 'Mashalify - Forgot Password',
+},
+{
+  path: 'auth/verify-email',
+
+  loadComponent: () =>
+    import(
+      './authentication/verify-email/verify-email'
+    ).then(m => m.VerifyEmail),
+
+  title: 'Mashalify - Verify Email',
+},
+{
+  path: 'auth/reset-password',
+
+  loadComponent: () =>
+    import(
+      './authentication/reset-password/reset-password'
+    ).then(m => m.ResetPassword),
+
+  title: 'Mashalify - Reset Password',
+},
   {
     path: '',
 

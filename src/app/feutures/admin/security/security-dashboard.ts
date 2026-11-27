@@ -318,6 +318,12 @@ export class SecurityDashboard implements OnInit {
     'REFRESH_TOKEN_REUSED',
     'ACCESS_DENIED',
     'SUSPICIOUS_LOGIN',
+    'PASSWORD_CHANGED',
+    'PASSWORD_RESET_REQUESTED',
+    'PASSWORD_RESET_COMPLETED',
+    'EMAIL_VERIFIED',
+    'MFA_ENABLED',
+    'MFA_DISABLED',
   ];
 
   readonly riskLevels = [

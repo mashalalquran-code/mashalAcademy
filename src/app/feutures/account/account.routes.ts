@@ -29,15 +29,41 @@ export const accountRoutes: Routes = [
             .then(m => m.Security),
 
         data: {
+
           parentTitle: 'Account',
+
           subParentTitle: '',
+
           childTitle: 'Security',
+
         },
 
         title: 'Mashalify - Account Security',
       },
 
+      {
+        path: 'change-password',
+
+        loadComponent: () =>
+          import(
+            './change-password/change-password'
+          ).then(m => m.ChangePassword),
+
+        data: {
+
+          parentTitle: 'Account',
+
+          subParentTitle: 'Security',
+
+          childTitle: 'Change Password',
+
+        },
+
+        title: 'Mashalify - Change Password',
+      },
+
     ],
+
   },
 
 ];

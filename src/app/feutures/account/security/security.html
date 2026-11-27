@@ -570,6 +570,159 @@
         </div>
 
       </div>
+      <div class="box security-history">
+
+  <div class="box-header justify-between">
+
+    <div>
+
+      <div class="box-title">
+        Security Activity History
+      </div>
+
+      <p class="text-textmuted text-xs">
+        Review recent security events on your account.
+      </p>
+
+    </div>
+
+    <button
+      type="button"
+      class="ti-btn ti-btn-sm ti-btn-light"
+      [disabled]="historyLoading()"
+      (click)="loadSecurityHistory()"
+    >
+      <i class="ri-refresh-line"></i>
+      Refresh
+    </button>
+
+  </div>
+
+  <div class="box-body">
+
+    @if (historyLoading()) {
+
+      <div class="history-empty" role="status">
+        Loading security history...
+      </div>
+
+    } @else if (historyError()) {
+
+      <div class="history-error" role="alert">
+        {{ historyError() }}
+      </div>
+
+    } @else {
+
+      @for (event of history(); track event.id) {
+
+        <article class="history-item">
+
+          <div
+            class="history-icon"
+            [ngClass]="eventColor(event)"
+          >
+
+            <i [class]="eventIcon(event.eventType)"></i>
+
+          </div>
+
+          <div class="history-info">
+
+            <h4>
+              {{ eventTitle(event.eventType) }}
+            </h4>
+
+            <div class="history-device">
+
+              {{ event.operatingSystem ?? 'Unknown OS' }}
+
+              ·
+
+              {{ event.browser ?? 'Unknown Browser' }}
+
+            </div>
+
+            <div class="history-ip">
+
+              IP: {{ event.ipAddress ?? 'Unknown' }}
+
+            </div>
+
+            <div class="history-date">
+
+              <i class="ri-time-line"></i>
+
+              {{ event.createdAt | date:'medium' }}
+
+            </div>
+
+          </div>
+
+          <span
+            class="history-status"
+            [ngClass]="eventColor(event)"
+          >
+
+            {{ event.status }}
+
+          </span>
+
+        </article>
+
+      } @empty {
+
+        <div class="history-empty">
+
+          <i class="ri-history-line"></i>
+
+          <p>No security events recorded yet.</p>
+
+        </div>
+
+      }
+
+    }
+
+  </div>
+
+  <div class="box-footer history-pagination">
+
+    <span>
+
+      {{ historyTotal() }} events ·
+
+      Page {{ historyTotalPages() ? historyPage() : 0 }}
+
+      of {{ historyTotalPages() }}
+
+    </span>
+
+    <div class="history-buttons">
+
+      <button
+        type="button"
+        class="ti-btn ti-btn-sm ti-btn-light"
+        [disabled]="historyPage() <= 1 || historyLoading()"
+        (click)="changeHistoryPage(historyPage() - 1)"
+      >
+        Previous
+      </button>
+
+      <button
+        type="button"
+        class="ti-btn ti-btn-sm ti-btn-light"
+        [disabled]="historyPage() >= historyTotalPages() || historyLoading()"
+        (click)="changeHistoryPage(historyPage() + 1)"
+      >
+        Next
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
 
     </div>
 
@@ -698,6 +851,223 @@
         </div>
 
       </div>
+      <div class="box">
+
+  <div class="box-header">
+
+    <div class="box-title">
+      Password Management
+    </div>
+
+  </div>
+<div class="box email-verification-box">
+
+  <div class="box-header justify-between">
+
+    <div class="box-title">
+      Email Verification
+    </div>
+
+    <button
+      type="button"
+      class="ti-btn ti-btn-sm ti-btn-light"
+      [disabled]="emailStatusLoading() || emailSending()"
+      (click)="refreshEmailVerification()"
+      aria-label="Refresh email verification status"
+    >
+
+      <i
+        class="ri-refresh-line"
+        [class.email-spinning]="emailStatusLoading()"
+      ></i>
+
+    </button>
+
+  </div>
+
+  <div class="box-body">
+
+    @if (emailError()) {
+
+      <div class="email-error" role="alert">
+
+        <i class="ri-error-warning-line"></i>
+
+        {{ emailError() }}
+
+      </div>
+
+    }
+
+    @if (emailMessage()) {
+
+      <div class="email-message" role="status">
+
+        <i class="ri-information-line"></i>
+
+        {{ emailMessage() }}
+
+      </div>
+
+    }
+
+    @if (emailStatusLoading() && !emailStatus()) {
+
+      <div class="email-loading" role="status">
+
+        <span class="email-spinner"></span>
+
+        Checking email status...
+
+      </div>
+
+    } @else if (emailStatus(); as info) {
+
+      <div class="email-account">
+
+        <div
+          class="email-account-icon"
+          [class.email-verified]="info.isEmailVerified"
+        >
+
+          <i
+            [class]="info.isEmailVerified
+              ? 'ri-mail-check-line'
+              : 'ri-mail-line'"
+          ></i>
+
+        </div>
+
+        <div class="email-account-info">
+
+          <span class="email-label">
+            Registered Email
+          </span>
+
+          <strong>
+            {{ info.email }}
+          </strong>
+
+        </div>
+
+      </div>
+
+      @if (info.isEmailVerified) {
+
+        <div class="email-verified-panel">
+
+          <i class="ri-shield-check-line"></i>
+
+          <div>
+
+            <strong>Email Verified</strong>
+
+            <p>
+              Your email ownership has been confirmed.
+            </p>
+
+          </div>
+
+        </div>
+
+        <div class="email-verified-date">
+
+          <span>Verified On</span>
+
+          <strong>
+            {{ info.emailVerifiedAt | date:'medium' }}
+          </strong>
+
+        </div>
+
+      } @else {
+
+        <div class="email-unverified-panel">
+
+          <i class="ri-error-warning-line"></i>
+
+          <div>
+
+            <strong>Email Not Verified</strong>
+
+            <p>
+              Verify your email address to enable
+              secure account recovery.
+            </p>
+
+          </div>
+
+        </div>
+
+        <button
+          type="button"
+          class="ti-btn ti-btn-primary email-submit"
+          [disabled]="emailSending() || emailStatusLoading()"
+          (click)="sendVerificationEmail()"
+        >
+
+          @if (emailSending()) {
+
+            <span class="email-spinner"></span>
+
+            Sending Email...
+
+          } @else {
+
+            <i class="ri-mail-send-line"></i>
+
+            Send Verification Email
+
+          }
+
+        </button>
+
+        <p class="email-hint">
+
+          Please check your inbox and spam folder.
+          You can request another email after two minutes.
+
+        </p>
+
+      }
+
+    }
+
+  </div>
+
+</div>
+  <div class="box-body">
+
+    <div class="protection-item">
+
+      <i class="ri-lock-password-line text-primary"></i>
+
+      <div>
+
+        <strong>Change Password</strong>
+
+        <span>
+          Update your account credentials
+        </span>
+
+      </div>
+
+    </div>
+
+    <a
+      routerLink="/account/change-password"
+      class="ti-btn ti-btn-soft-primary w-full mt-3"
+    >
+
+      <i class="ri-key-2-line"></i>
+
+      Change Password
+
+    </a>
+
+  </div>
+
+</div>
 
       <!-- Security Notice -->
 

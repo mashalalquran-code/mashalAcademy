@@ -1,0 +1,37 @@
+@use '../recovery-shared';
+
+.verification-details {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 9px;
+  margin-bottom: 24px;
+
+  background: rgba(16, 185, 129, .08);
+  border: 1px solid rgba(16, 185, 129, .18);
+
+  color: #059669;
+
+  > i {
+    font-size: 26px;
+  }
+
+  strong {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 5px 0 0;
+    font-size: 12px;
+    opacity: .8;
+  }
+}
+
+:host-context(.dark) {
+
+  .verification-details {
+    color: #34d399;
+  }
+}

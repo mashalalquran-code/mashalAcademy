@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-
+import { RouterLink } from '@angular/router'; 
 import {
   Component,
   ChangeDetectionStrategy,
@@ -9,7 +9,12 @@ import {
   signal,
   computed,
 } from '@angular/core';
-
+import type {
+  EmailVerificationStatusResponse,
+} from '../../../shared/models/auth.model';
+import type {
+  SecurityHistoryEvent,
+} from '../../../shared/models/auth.model';
 import {
   HttpErrorResponse,
 } from '@angular/common/http';
@@ -52,6 +57,7 @@ type SecurityAction =
 
   imports: [
     CommonModule,
+    RouterLink
   ],
 
   templateUrl: './security.html',
@@ -62,6 +68,28 @@ type SecurityAction =
     ChangeDetectionStrategy.OnPush,
 })
 export class Security implements OnInit {
+  readonly emailStatus =
+  signal<EmailVerificationStatusResponse | null>(null);
+
+readonly emailStatusLoading = signal(false);
+
+readonly emailSending = signal(false);
+
+readonly emailError = signal('');
+
+readonly emailMessage = signal('');
+  readonly history =
+  signal<SecurityHistoryEvent[]>([]);
+
+readonly historyLoading = signal(false);
+
+readonly historyError = signal('');
+
+readonly historyPage = signal(1);
+
+readonly historyTotalPages = signal(0);
+
+readonly historyTotal = signal(0);
 
   private readonly auth =
     inject(AcademyAuthService);
@@ -163,10 +191,300 @@ export class Security implements OnInit {
       );
   });
 
-  ngOnInit(): void {
-    this.loadSessions();
+ngOnInit(): void {
+
+  this.loadSessions();
+
+  this.loadSecurityHistory();
+
+  this.loadEmailStatus();
+}
+
+loadEmailStatus(): void {
+
+  if (this.emailStatusLoading()) return;
+
+  this.emailStatusLoading.set(true);
+
+  this.emailError.set('');
+
+  this.auth.getEmailStatus()
+
+    .pipe(
+
+      takeUntilDestroyed(this.destroyRef),
+
+      finalize(() => {
+
+        this.emailStatusLoading.set(false);
+
+      }),
+
+    ).subscribe({
+
+      next: response => {
+
+        this.emailStatus.set(response);
+
+        if (response.isEmailVerified) {
+
+          this.emailMessage.set('');
+
+        }
+      },
+
+      error: () => {
+
+        this.emailStatus.set(null);
+
+        this.emailError.set(
+          'Unable to load email verification status.',
+        );
+      },
+
+    });
+}
+sendVerificationEmail(): void {
+
+  if (
+    this.emailSending() ||
+    this.emailStatusLoading() ||
+    !this.emailStatus() ||
+    this.emailStatus()?.isEmailVerified
+  ) {
+    return;
   }
 
+  this.emailSending.set(true);
+
+  this.emailError.set('');
+
+  this.emailMessage.set('');
+
+  this.auth.sendVerificationEmail()
+
+    .pipe(
+
+      takeUntilDestroyed(this.destroyRef),
+
+      finalize(() => {
+
+        this.emailSending.set(false);
+
+      }),
+
+    ).subscribe({
+
+      next: response => {
+
+        this.emailMessage.set(
+          response.message,
+        );
+
+        this.loadEmailStatus();
+      },
+
+      error: (error: HttpErrorResponse) => {
+
+        switch (error.status) {
+
+          case 429:
+
+            this.emailError.set(
+              'Too many requests. Please try again later.',
+            );
+
+            break;
+
+          case 503:
+
+            this.emailError.set(
+              'Email service is unavailable. Please try again later.',
+            );
+
+            break;
+
+          case 401:
+
+            this.emailError.set(
+              'Your session is no longer valid.',
+            );
+
+            break;
+
+          default:
+
+            this.emailError.set(
+              'Unable to send verification email.',
+            );
+        }
+      },
+
+    });
+}
+refreshEmailVerification(): void {
+
+  this.loadEmailStatus();
+
+  this.loadSecurityHistory();
+}
+loadSecurityHistory(): void {
+
+  if (this.historyLoading()) return;
+
+  this.historyLoading.set(true);
+  this.historyError.set('');
+
+  this.auth.getLoginHistory(
+    this.historyPage(),
+    10,
+  ).pipe(
+
+    takeUntilDestroyed(this.destroyRef),
+
+    finalize(() => {
+      this.historyLoading.set(false);
+    }),
+
+  ).subscribe({
+
+    next: response => {
+
+      this.history.set(response.logs);
+
+      this.historyPage.set(response.page);
+
+      this.historyTotal.set(response.total);
+
+      this.historyTotalPages.set(
+        response.totalPages,
+      );
+    },
+
+    error: () => {
+
+      this.history.set([]);
+
+      this.historyError.set(
+        'Unable to load security history.',
+      );
+    },
+
+  });
+
+}
+changeHistoryPage(page: number): void {
+
+  if (
+    this.historyLoading() ||
+    page < 1 ||
+    page > this.historyTotalPages()
+  ) {
+    return;
+  }
+
+  this.historyPage.set(page);
+
+  this.loadSecurityHistory();
+}
+eventTitle(event: string): string {
+
+  const titles: Record<string, string> = {
+    
+    LOGIN_SUCCESS: 'Successful Login',
+
+    LOGIN_FAILED: 'Failed Login Attempt',
+
+    LOGOUT: 'Signed Out',
+
+    LOGOUT_ALL: 'Signed Out From All Devices',
+
+    SESSION_REVOKED: 'Session Revoked',
+
+    REFRESH_TOKEN_REUSED: 'Refresh Token Reuse',
+
+    PASSWORD_CHANGED: 'Password Change',
+
+    PASSWORD_RESET_REQUESTED: 'Password Reset Requested',
+
+    PASSWORD_RESET_COMPLETED: 'Password Reset Completed',
+
+    EMAIL_VERIFIED: 'Email Verified',
+
+    MFA_ENABLED: 'Two-Factor Authentication Enabled',
+
+    MFA_DISABLED: 'Two-Factor Authentication Disabled',
+
+    SUSPICIOUS_LOGIN: 'Suspicious Login Detected',
+  };
+
+  return titles[event] ??
+    event.replaceAll('_', ' ');
+}
+eventIcon(event: string): string {
+
+  switch (event) {
+
+    case 'LOGIN_SUCCESS':
+      return 'ri-login-circle-line';
+
+    case 'LOGIN_FAILED':
+      return 'ri-shield-cross-line';
+
+    case 'PASSWORD_CHANGED':
+    case 'PASSWORD_RESET_REQUESTED':
+    case 'PASSWORD_RESET_COMPLETED':
+      return 'ri-lock-password-line';
+
+    case 'EMAIL_VERIFIED':
+      return 'ri-mail-check-line';
+
+    case 'MFA_ENABLED':
+    case 'MFA_DISABLED':
+      return 'ri-fingerprint-line';
+
+    case 'LOGOUT':
+    case 'LOGOUT_ALL':
+      return 'ri-logout-box-r-line';
+
+    case 'SESSION_REVOKED':
+      return 'ri-device-line';
+
+    case 'REFRESH_TOKEN_REUSED':
+    case 'SUSPICIOUS_LOGIN':
+      return 'ri-alarm-warning-line';
+
+    default:
+      return 'ri-shield-check-line';
+  }
+}
+eventColor(event: SecurityHistoryEvent): string {
+
+  if (
+    event.riskLevel === 'HIGH' ||
+    event.riskLevel === 'CRITICAL'
+  ) {
+    return 'history-danger';
+  }
+
+  if (event.status === 'FAILURE') {
+    return 'history-danger';
+  }
+
+  if (
+    event.status === 'PENDING' ||
+    event.status === 'DETECTED' ||
+    event.riskLevel === 'MEDIUM'
+  ) {
+    return 'history-warning';
+  }
+
+  if (event.status === 'SUCCESS') {
+    return 'history-success';
+  }
+
+  return 'history-neutral';
+}
   loadSessions(): void {
 
     if (this.isLoading()) return;
@@ -317,6 +635,7 @@ export class Security implements OnInit {
           return;
         }
 
+        
         this.sessions.update(sessions =>
           sessions.filter(
             session =>

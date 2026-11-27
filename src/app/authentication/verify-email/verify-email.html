@@ -1,0 +1,223 @@
+<p>verify-email works!</p>
+<div class="recovery-page">
+
+  <div class="recovery-card">
+
+    <div class="recovery-brand">
+
+      <div class="brand-icon">
+
+        <i class="ri-graduation-cap-line"></i>
+
+      </div>
+
+      <h2>Mashal Academy</h2>
+
+      <span>Account Verification</span>
+
+    </div>
+
+    @switch (state()) {
+
+      @case ('success') {
+
+        <div class="recovery-heading">
+
+          <div class="recovery-icon success-icon">
+
+            <i class="ri-mail-check-line"></i>
+
+          </div>
+
+          <h1>Email Verified Successfully</h1>
+
+          <p>
+            Your email address has been verified.
+            Secure account recovery is now available.
+          </p>
+
+        </div>
+
+        <div class="verification-details">
+
+          <i class="ri-shield-check-line"></i>
+
+          <div>
+
+            <strong>
+              Email ownership confirmed
+            </strong>
+
+            <p>
+              {{ verifiedAt() | date:'medium' }}
+            </p>
+
+          </div>
+
+        </div>
+
+        @if (isAuthenticated()) {
+
+          <a
+            routerLink="/account/security"
+            class="ti-btn ti-btn-primary recovery-submit"
+          >
+
+            <i class="ri-shield-user-line"></i>
+
+            Go to Account Security
+
+          </a>
+
+        } @else {
+
+          <a
+            routerLink="/auth/login"
+            class="ti-btn ti-btn-primary recovery-submit"
+          >
+
+            <i class="ri-login-circle-line"></i>
+
+            Sign In
+
+          </a>
+
+        }
+
+      }
+
+      @case ('invalid') {
+
+        <div class="recovery-heading">
+
+          <div class="recovery-icon danger-icon">
+
+            <i class="ri-link-unlink"></i>
+
+          </div>
+
+          <h1>Verification Link Unavailable</h1>
+
+          <p>
+            This verification link is missing, invalid,
+            expired or has already been used.
+          </p>
+
+        </div>
+
+        <div class="recovery-notice">
+
+          <i class="ri-information-line"></i>
+
+          <span>
+            Open Account Security to request a new
+            verification email or check your current status.
+          </span>
+
+        </div>
+
+        <a
+          [routerLink]="isAuthenticated()
+            ? '/account/security'
+            : '/auth/login'"
+          class="ti-btn ti-btn-primary recovery-submit"
+        >
+
+          {{ isAuthenticated()
+            ? 'Go to Account Security'
+            : 'Sign In' }}
+
+        </a>
+
+      }
+
+      @default {
+
+        <div class="recovery-heading">
+
+          <div class="recovery-icon">
+
+            <i class="ri-mail-check-line"></i>
+
+          </div>
+
+          <h1>Verify Your Email Address</h1>
+
+          <p>
+            Confirm ownership of your registered email
+            address to improve your account security.
+          </p>
+
+        </div>
+
+        @if (errorMessage()) {
+
+          <div class="recovery-error" role="alert">
+
+            <i class="ri-error-warning-line"></i>
+
+            {{ errorMessage() }}
+
+          </div>
+
+        }
+
+        <button
+          type="button"
+          class="ti-btn ti-btn-primary recovery-submit"
+          [disabled]="state() === 'verifying'"
+          (click)="verifyEmail()"
+        >
+
+          @if (state() === 'verifying') {
+
+            <span class="recovery-spinner"></span>
+
+            Verifying Email...
+
+          } @else {
+
+            <i class="ri-mail-check-line"></i>
+
+            Verify Email Address
+
+          }
+
+        </button>
+
+        <div class="recovery-notice">
+
+          <i class="ri-shield-check-line"></i>
+
+          <span>
+            This verification does not change your
+            password or automatically sign you in.
+          </span>
+
+        </div>
+
+      }
+
+    }
+
+    <div class="recovery-footer">
+
+      <a routerLink="/auth/login">
+
+        <i class="ri-arrow-left-line"></i>
+
+        Back to Sign In
+
+      </a>
+
+    </div>
+
+  </div>
+
+  <p class="copyright">
+
+    Mashal Academy · Secure Account Verification
+
+  </p>
+
+</div>

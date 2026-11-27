@@ -1,13 +1,20 @@
+
 import {
   Injectable,
+  DestroyRef,
   inject,
   signal,
   computed,
 } from '@angular/core';
 
 import {
+  Router,
+} from '@angular/router';
+
+import {
   HttpClient,
   HttpHeaders,
+  HttpErrorResponse,
 } from '@angular/common/http';
 
 import {
@@ -20,11 +27,22 @@ import {
   of,
   throwError,
   timeout,
+  defer,
+  from,
+  firstValueFrom,
 } from 'rxjs';
 
 import {
-  HttpErrorResponse,
-} from '@angular/common/http';
+  takeUntilDestroyed,
+} from '@angular/core/rxjs-interop';
+
+import {
+  AuthSyncService,
+} from './auth-sync.service';
+
+import type {
+  AuthSyncMessage,
+} from './auth-sync.service';
 
 import {
   environment,
@@ -37,22 +55,52 @@ import type {
   ProfileResponse,
   MessageResponse,
   SessionsResponse,
+  SecurityHistoryResponse,
+  ChangePasswordRequest,
+  ChangePasswordResponse,
+  ForgotPasswordRequest,
+  ResetPasswordRequest,
+  PasswordRecoveryResponse,
+  EmailVerificationStatusResponse,
+  VerifyEmailRequest,
+  VerifyEmailResponse,
 } from '../models/auth.model';
 
 @Injectable({
   providedIn: 'root',
 })
 export class AcademyAuthService {
+
+  // =====================================
+  // INITIALIZATION STATE
+  // =====================================
+
+  private readonly authSync =
+  inject(AuthSyncService);
+
+private readonly router =
+  inject(Router);
+
+private readonly destroyRef =
+  inject(DestroyRef);
+
+private authGeneration = 0;
+
   private readonly initializedState =
-  signal(false);
+    signal(false);
 
-readonly isInitialized =
-  this.initializedState.asReadonly();
+  readonly isInitialized =
+    this.initializedState.asReadonly();
 
-  private readonly http = inject(HttpClient);
+  private readonly http =
+    inject(HttpClient);
 
   private readonly api =
     `${environment.apiUrl}/auth`;
+
+  // =====================================
+  // AUTHENTICATION STATE
+  // =====================================
 
   private readonly tokenState =
     signal<string | null>(null);
@@ -63,8 +111,8 @@ readonly isInitialized =
   private readonly sessionState =
     signal<string | null>(null);
 
-  private refreshRequest:
-    Observable<LoginResponse> | null = null;
+ private refreshRequest:
+  Observable<LoginResponse> | null = null;
 
   readonly accessToken =
     this.tokenState.asReadonly();
@@ -84,167 +132,616 @@ readonly isInitialized =
   readonly role = computed(
     () => this.userState()?.role ?? null,
   );
+constructor() {
+
+  this.authSync.events$
+
+    .pipe(
+      takeUntilDestroyed(this.destroyRef),
+    )
+
+    .subscribe(message => {
+
+      this.handleAuthSync(message);
+
+    });
+}
+private handleAuthSync(
+  message: AuthSyncMessage,
+): void {
+
+  const currentSessionId =
+    this.sessionId();
+
+  if (message.type === 'LOGIN') {
+
+    if (
+      currentSessionId &&
+      currentSessionId === message.sessionId
+    ) {
+      return;
+    }
+
+    this.clearSession();
+
+    // Require a reload before using the new
+    // shared browser session.
+    void this.router.navigateByUrl(
+      '/auth/login',
+      { replaceUrl: true },
+    );
+
+    return;
+  }
+
+  if (
+    !currentSessionId ||
+    !message.sessionId ||
+    currentSessionId !== message.sessionId
+  ) {
+    return;
+  }
+
+  switch (message.type) {
+
+    case 'LOGOUT':
+    case 'LOGOUT_ALL':
+    case 'PASSWORD_CHANGED':
+    case 'SESSION_REVOKED':
+    case 'SESSION_EXPIRED':
+
+      this.clearSession();
+
+      void this.router.navigateByUrl(
+        '/auth/login',
+        {
+          replaceUrl: true,
+        },
+      );
+
+      break;
+  }
+}
+  // =====================================
+  // BROWSER OPTIONS
+  // =====================================
 
   private readonly browserOptions = {
+
     withCredentials: true,
 
     headers: new HttpHeaders({
       'X-Academy-Client': 'angular',
     }),
+
   };
 
-  login(
-    credentials: LoginRequest,
-  ): Observable<LoginResponse> {
+  // =====================================
+  // LOGIN
+  // =====================================
 
-    return this.http.post<LoginResponse>(
-      `${this.api}/browser/login`,
-      credentials,
-      this.browserOptions,
-    ).pipe(
-      tap(response =>
-        this.applySession(response),
+ login(
+  data: LoginRequest,
+): Observable<LoginResponse> {
+
+  return defer(() =>
+
+    from(
+
+      this.authSync.withAuthLock(
+        async () => {
+
+          const response =
+            await firstValueFrom(
+
+              this.http.post<LoginResponse>(
+
+                `${this.api}/browser/login`,
+
+                data,
+
+                this.browserOptions,
+
+              ),
+
+            );
+
+          this.authGeneration++;
+
+          this.applySession(response);
+
+          this.authSync.publish(
+            'LOGIN',
+            response.sessionId,
+          );
+
+          return response;
+        },
       ),
-    );
-  }
+
+    ),
+
+  );
+}
+private endBrowserSession<T>(
+
+  endpoint: string,
+
+  event:
+    'LOGOUT' |
+    'LOGOUT_ALL' |
+    'PASSWORD_CHANGED',
+
+  body: object = {},
+
+): Observable<T> {
+
+  const sessionId =
+    this.sessionId();
+
+  const generation =
+    this.authGeneration;
+
+  return defer(() =>
+
+    from(
+
+      this.authSync.withAuthLock(
+        async () => {
+
+          if (
+            generation !== this.authGeneration ||
+            sessionId !== this.sessionId() ||
+            !sessionId
+          ) {
+
+            throw new Error(
+              'Authentication state has changed',
+            );
+          }
+
+          const response =
+            await firstValueFrom(
+
+              this.http.post<T>(
+
+                `${this.api}${endpoint}`,
+
+                body,
+
+                {
+                  withCredentials: true,
+
+                  headers:
+                    this.authHeaders().set(
+                      'X-Academy-Client',
+                      'angular',
+                    ),
+                },
+
+              ),
+
+            );
+
+          if (
+            generation === this.authGeneration &&
+            sessionId === this.sessionId()
+          ) {
+
+            this.clearSession();
+
+          }
+
+          this.authSync.publish(
+            event,
+            sessionId,
+          );
+
+          return response;
+        },
+      ),
+
+    ),
+
+  );
+}
+  // =====================================
+  // REFRESH TOKEN
+  // =====================================
 
   refresh(): Observable<LoginResponse> {
 
   if (this.refreshRequest) {
+
     return this.refreshRequest;
   }
 
-  this.refreshRequest =
-    this.http.post<LoginResponse>(
+  const generation =
+    this.authGeneration;
 
-      `${this.api}/browser/refresh`,
+  const expectedSessionId =
+    this.sessionId();
 
-      {},
+  this.refreshRequest = defer(() =>
 
-      this.browserOptions,
+    from(
 
-    ).pipe(
-
-      timeout(10000),
-
-      tap(response => {
-        this.applySession(response);
-      }),
-
-      catchError(
-        (error: HttpErrorResponse) => {
+      this.authSync.withAuthLock(
+        async () => {
 
           if (
-            error.status === 401 ||
-            error.status === 403
+            generation !== this.authGeneration
           ) {
-            this.clearSession();
+
+            throw new Error(
+              'Authentication state has changed',
+            );
           }
 
-          return throwError(() => error);
+          const response =
+            await firstValueFrom(
+
+              this.http.post<LoginResponse>(
+
+                `${this.api}/browser/refresh`,
+
+                {},
+
+                this.browserOptions,
+
+              ),
+
+            );
+
+          if (
+            generation !== this.authGeneration
+          ) {
+
+            throw new Error(
+              'Authentication state has changed',
+            );
+          }
+
+          if (
+            expectedSessionId &&
+            response.sessionId !== expectedSessionId
+          ) {
+
+            this.clearSession();
+
+            throw new Error(
+              'Browser session has changed',
+            );
+          }
+
+          this.applySession(response);
+
+          return response;
         },
       ),
 
-      finalize(() => {
-        this.refreshRequest = null;
-      }),
+    ),
 
-      shareReplay({
-        bufferSize: 1,
-        refCount: false,
-      }),
+  ).pipe(
 
-    );
+    catchError((error: unknown) => {
+
+      if (
+        generation === this.authGeneration &&
+        error instanceof HttpErrorResponse &&
+        (
+          error.status === 401 ||
+          error.status === 403
+        )
+      ) {
+
+        const sessionId =
+          this.sessionId();
+
+        this.clearSession();
+
+        if (sessionId) {
+
+          this.authSync.publish(
+            'SESSION_EXPIRED',
+            sessionId,
+          );
+        }
+      }
+
+      return throwError(() => error);
+    }),
+
+    finalize(() => {
+
+      this.refreshRequest = null;
+
+    }),
+
+    shareReplay({
+
+      bufferSize: 1,
+
+      refCount: false,
+
+    }),
+
+  );
 
   return this.refreshRequest;
 }
 
+  // =====================================
+  // GET PROFILE
+  // =====================================
+
   getProfile(): Observable<AuthUser> {
 
     return this.http.get<ProfileResponse>(
+
       `${this.api}/me`,
+
       {
         headers: this.authHeaders(),
       },
+
     ).pipe(
+
       map(response => response.user),
 
       tap(user =>
+
         this.userState.set(user),
+
       ),
+
     );
+
   }
+
+  // =====================================
+  // GET ACTIVE SESSIONS
+  // =====================================
 
   getSessions(): Observable<SessionsResponse> {
 
     return this.http.get<SessionsResponse>(
+
       `${this.api}/sessions`,
+
       {
         headers: this.authHeaders(),
       },
+
     );
+
   }
 
-  revokeSession(
-    sessionId: string,
-  ): Observable<MessageResponse> {
+  // =====================================
+  // REVOKE SESSION
+  // =====================================
 
-    return this.http.delete<MessageResponse>(
-      `${this.api}/sessions/${sessionId}`,
-      {
-        headers: this.authHeaders(),
-      },
-    ).pipe(
-      tap(() => {
-        if (sessionId === this.sessionState()) {
-          this.clearSession();
-        }
-      }),
-    );
-  }
+ revokeSession(
+  sessionId: string,
+): Observable<MessageResponse> {
 
-  logout(): Observable<MessageResponse> {
+  return this.http.delete<MessageResponse>(
 
-    return this.http.post<MessageResponse>(
-      `${this.api}/browser/logout`,
-      {},
-      {
-        withCredentials: true,
+    `${this.api}/sessions/${sessionId}`,
 
-        headers: this.authHeaders().set(
-          'X-Academy-Client',
-          'angular',
-        ),
-      },
-    ).pipe(
-      tap(() => this.clearSession()),
-    );
-  }
-logoutAll(): Observable<MessageResponse> {
-
-  return this.http.post<MessageResponse>(
-    `${this.api}/browser/logout-all`,
-    {},
     {
-      withCredentials: true,
-
-      headers: this.authHeaders().set(
-        'X-Academy-Client',
-        'angular',
-      ),
+      headers: this.authHeaders(),
     },
+
   ).pipe(
+
     tap(() => {
-      this.clearSession();
+
+      if (
+        this.sessionId() === sessionId
+      ) {
+
+        this.clearSession();
+
+      }
+
+      this.authSync.publish(
+        'SESSION_REVOKED',
+        sessionId,
+      );
+
     }),
+
   );
 }
+
+  // =====================================
+  // LOGOUT
+  // =====================================
+
+ logout(): Observable<MessageResponse> {
+
+  return this.endBrowserSession<MessageResponse>(
+
+    '/browser/logout',
+
+    'LOGOUT',
+
+  );
+}
+
+  // =====================================
+  // LOGOUT ALL DEVICES
+  // =====================================
+
+ logoutAll(): Observable<MessageResponse> {
+
+  return this.endBrowserSession<MessageResponse>(
+
+    '/browser/logout-all',
+
+    'LOGOUT_ALL',
+
+  );
+}
+
+  // =====================================
+  // GET LOGIN HISTORY
+  // =====================================
+
+  getLoginHistory(
+    page: number = 1,
+    limit: number = 10,
+  ): Observable<SecurityHistoryResponse> {
+
+    return this.http.get<SecurityHistoryResponse>(
+
+      `${this.api}/login-history`,
+
+      {
+        params: {
+          page,
+          limit,
+        },
+
+        headers: this.authHeaders(),
+      },
+
+    );
+
+  }
+
+  // =====================================
+  // CLEAR SESSION
+  // =====================================
+
   clearSession(): void {
 
-    this.tokenState.set(null);
-    this.userState.set(null);
-    this.sessionState.set(null);
+  this.authGeneration++;
+
+  this.tokenState.set(null);
+
+  this.userState.set(null);
+
+  this.sessionState.set(null);
+}
+
+  // =====================================
+  // CHANGE PASSWORD
+  // =====================================
+
+changePassword(
+  data: ChangePasswordRequest,
+): Observable<ChangePasswordResponse> {
+
+  return this.endBrowserSession<ChangePasswordResponse>(
+
+    '/browser/change-password',
+
+    'PASSWORD_CHANGED',
+
+    data,
+
+  );
+}
+
+  // =====================================
+  // FORGOT PASSWORD
+  // =====================================
+
+  forgotPassword(
+    data: ForgotPasswordRequest,
+  ): Observable<PasswordRecoveryResponse> {
+
+    return this.http.post<PasswordRecoveryResponse>(
+
+      `${this.api}/forgot-password`,
+
+      data,
+
+    );
+
   }
+
+  // =====================================
+  // RESET PASSWORD
+  // =====================================
+
+  resetPassword(
+    data: ResetPasswordRequest,
+  ): Observable<PasswordRecoveryResponse> {
+
+    return this.http.post<PasswordRecoveryResponse>(
+
+      `${this.api}/reset-password`,
+
+      data,
+
+    );
+
+  }
+
+  // =====================================
+  // EMAIL VERIFICATION STATUS
+  // =====================================
+
+  getEmailStatus():
+    Observable<EmailVerificationStatusResponse> {
+
+    return this.http.get<EmailVerificationStatusResponse>(
+
+      `${this.api}/email-status`,
+
+      {
+        headers: this.authHeaders(),
+      },
+
+    );
+
+  }
+
+  // =====================================
+  // SEND VERIFICATION EMAIL
+  // =====================================
+
+  sendVerificationEmail():
+    Observable<MessageResponse> {
+
+    return this.http.post<MessageResponse>(
+
+      `${this.api}/send-verification-email`,
+
+      {},
+
+      {
+        headers: this.authHeaders(),
+      },
+
+    );
+
+  }
+
+  // =====================================
+  // VERIFY EMAIL
+  // =====================================
+
+  verifyEmail(
+    data: VerifyEmailRequest,
+  ): Observable<VerifyEmailResponse> {
+
+    return this.http.post<VerifyEmailResponse>(
+
+      `${this.api}/verify-email`,
+
+      data,
+
+    );
+
+  }
+
+  // =====================================
+  // APPLY AUTHENTICATION SESSION
+  // =====================================
 
   private applySession(
     response: LoginResponse,
@@ -261,50 +758,74 @@ logoutAll(): Observable<MessageResponse> {
     this.sessionState.set(
       response.sessionId,
     );
+
   }
+
+  // =====================================
+  // AUTHORIZATION HEADERS
+  // =====================================
 
   private authHeaders(): HttpHeaders {
 
     const token = this.tokenState();
 
     return token
+
       ? new HttpHeaders({
           Authorization: `Bearer ${token}`,
         })
+
       : new HttpHeaders();
+
   }
+
+  // =====================================
+  // RESTORE SESSION
+  // =====================================
+
   restoreSession(): Observable<boolean> {
 
-  if (this.isInitialized()) {
-    return of(this.isAuthenticated());
+    if (this.isInitialized()) {
+
+      return of(
+        this.isAuthenticated(),
+      );
+
+    }
+
+    return this.refresh().pipe(
+
+      map(() => true),
+
+      catchError(
+        (error: HttpErrorResponse) => {
+
+          if (
+            error.status !== 401 &&
+            error.status !== 403
+          ) {
+
+            console.warn(
+              'Session restoration unavailable.',
+            );
+
+          }
+
+          this.clearSession();
+
+          return of(false);
+
+        },
+      ),
+
+      finalize(() => {
+
+        this.initializedState.set(true);
+
+      }),
+
+    );
+
   }
 
-  return this.refresh().pipe(
-
-    map(() => true),
-
-    catchError(
-      (error: HttpErrorResponse) => {
-
-        if (
-          error.status !== 401 &&
-          error.status !== 403
-        ) {
-          console.warn(
-            'Session restoration unavailable.',
-          );
-        }
-
-        this.clearSession();
-
-        return of(false);
-      },
-    ),
-
-    finalize(() => {
-      this.initializedState.set(true);
-    }),
-
-  );
-}
 }

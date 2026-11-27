@@ -282,6 +282,13 @@ export class Login implements OnInit, OnDestroy {
           'Too many login attempts. Please try again later.',
         );
         break;
+        case 503:
+
+        this.errorMessage.set(
+          'The authentication service is temporarily unavailable.',
+        );
+
+  break;
 
       default:
         this.errorMessage.set(
