@@ -1,6 +1,4 @@
-import {
-  NgModule,
-} from '@angular/core';
+import { NgModule } from '@angular/core';
 
 import {
   RouterModule,
@@ -12,7 +10,6 @@ import {
 } from '../shared/guards/role.guard';
 
 export const admin: Routes = [
-
   {
     path: 'dashboards',
 
@@ -31,6 +28,8 @@ export const admin: Routes = [
 
         children: [
 
+          // Admin Dashboard
+
           {
             path: '',
             pathMatch: 'full',
@@ -40,17 +39,15 @@ export const admin: Routes = [
                 .then(m => m.Admin),
 
             data: {
-              parentTitle:
-                'pageHeader.dashboards',
-
+              parentTitle: 'pageHeader.dashboards',
               subParentTitle: '',
-
-              childTitle:
-                'pageHeader.admin',
+              childTitle: 'pageHeader.admin',
             },
 
             title: 'Mashalify - Admin',
           },
+
+          // Create Student
 
           {
             path: 'create-student',
@@ -65,18 +62,39 @@ export const admin: Routes = [
             data: {
               roles: ['admin'],
 
-              parentTitle:
-                'pageHeader.dashboards',
+              parentTitle: 'pageHeader.dashboards',
 
-              subParentTitle:
-                'pageHeader.admin',
+              subParentTitle: 'pageHeader.admin',
 
-              childTitle:
-                'pageHeader.create-student',
+              childTitle: 'pageHeader.create-student',
             },
 
-            title:
-              'Mashalify - Create Student',
+            title: 'Mashalify - Create Student',
+          },
+
+          // Security Dashboard
+
+          {
+            path: 'security',
+
+            canActivate: [roleGuard],
+
+            loadComponent: () =>
+              import(
+                './admin/security/security-dashboard'
+              ).then(m => m.SecurityDashboard),
+
+            data: {
+              roles: ['admin'],
+
+              parentTitle: 'Administration',
+
+              subParentTitle: 'Admin',
+
+              childTitle: 'Security Dashboard',
+            },
+
+            title: 'Mashalify - Security Dashboard',
           },
 
         ],
@@ -191,13 +209,10 @@ export const admin: Routes = [
       },
 
     ],
-
   },
-
 ];
 
 @NgModule({
-
   imports: [
     RouterModule.forChild(admin),
   ],
@@ -205,7 +220,6 @@ export const admin: Routes = [
   exports: [
     RouterModule,
   ],
-
 })
 export class dashboardRoutingModule {
 

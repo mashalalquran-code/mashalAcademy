@@ -133,6 +133,15 @@ export class NavService implements OnDestroy {
       type: 'link',
       dirchange: false,
     },
+     {
+  path: '/dashboards/admin/security',
+
+  title: 'Security Dashboard',
+
+  type: 'link',
+
+  roles: ['admin'],
+},
       ],
     },
      { headTitle: 'Finance', roles: ['finance'] },
@@ -390,6 +399,7 @@ export class NavService implements OnDestroy {
         { path: '/dashboards/parent', title: 'Dashboard', type: 'link', dirchange: false },
       ],
     },
+   
     {
   headTitle: 'Account',
 

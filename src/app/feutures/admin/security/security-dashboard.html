@@ -1,0 +1,770 @@
+<div class="security-dashboard">
+
+  <!-- Page Header -->
+
+  <div class="dashboard-heading">
+
+    <div>
+
+      <div class="dashboard-breadcrumb">
+        Administration / Security
+      </div>
+
+      <h1>Security Operations Center</h1>
+
+      <p class="text-textmuted">
+        Monitor authentication activity, connected
+        sessions and account security events.
+      </p>
+
+    </div>
+
+    <div class="dashboard-actions">
+
+      <div class="period-selector">
+
+        @for (period of [7, 30, 90]; track period) {
+
+          <button
+            type="button"
+            [class.selected]="days() === period"
+            [disabled]="isLoading()"
+            (click)="changePeriod(period)"
+          >
+            {{ period }} Days
+          </button>
+
+        }
+
+      </div>
+
+      <button
+        type="button"
+        class="ti-btn ti-btn-primary"
+        [disabled]="isLoading() || logsLoading()"
+        (click)="refreshDashboard()"
+      >
+
+        <i class="ri-refresh-line"></i>
+
+        Refresh
+
+      </button>
+
+    </div>
+
+  </div>
+
+  @if (overview(); as data) {
+
+    <div class="update-information">
+
+      <span>
+        Reporting timezone: {{ data.timezone }}
+      </span>
+
+      <span>
+        Updated:
+        {{ data.generatedAt | date:'medium' }}
+      </span>
+
+    </div>
+
+  }
+
+  @if (errorMessage()) {
+
+    <div class="dashboard-error" role="alert">
+      <i class="ri-error-warning-line"></i>
+      {{ errorMessage() }}
+    </div>
+
+  }
+
+  <!-- Statistics Cards -->
+
+  <div class="statistics-grid">
+
+    @for (stat of statCards(); track stat.title) {
+
+      <div class="box statistic-card">
+
+        <div class="box-body">
+
+          <div class="statistic-header">
+
+            <span>{{ stat.title }}</span>
+
+            <div
+              class="statistic-icon"
+              [ngClass]="stat.color"
+            >
+              <i [class]="stat.icon"></i>
+            </div>
+
+          </div>
+
+          <div class="statistic-value">
+
+            @if (isLoading()) {
+              <span class="skeleton"></span>
+            } @else {
+              {{ stat.value ?? '—' }}
+            }
+
+          </div>
+
+          <div class="statistic-note">
+            {{ stat.note }}
+          </div>
+
+        </div>
+
+      </div>
+
+    }
+
+  </div>
+
+  <!-- Main Charts -->
+
+  <div class="main-charts">
+
+    <div class="box">
+
+      <div class="box-header justify-between">
+
+        <div>
+
+          <div class="box-title">
+            Authentication Activity
+          </div>
+
+          <span class="chart-subtitle">
+            Successful and failed login attempts
+          </span>
+
+        </div>
+
+        <span class="period-badge">
+          Last {{ days() }} days
+        </span>
+
+      </div>
+
+      <div class="box-body">
+
+        @if (overview()) {
+
+          <apx-chart
+            [series]="loginSeries()"
+            [chart]="loginChart"
+            [xaxis]="loginXAxis()"
+            [stroke]="loginStroke"
+            [dataLabels]="chartDataLabels"
+            [legend]="chartLegend"
+            [colors]="loginColors"
+          ></apx-chart>
+
+        } @else {
+
+          <div class="empty-chart">
+            No report available
+          </div>
+
+        }
+
+      </div>
+
+    </div>
+
+    <div class="box">
+
+      <div class="box-header">
+
+        <div class="box-title">
+          Login Success Rate
+        </div>
+
+      </div>
+
+      <div class="box-body">
+
+        <div class="success-rate-content">
+
+          <div
+            class="success-ring"
+            [style.background]="
+              'conic-gradient(#10b981 ' +
+              (summary()?.successRate ?? 0) +
+              '%, rgba(128,128,128,.12) 0)'
+            "
+          >
+
+            <div class="success-ring-inner">
+
+              <strong>
+
+                @if (summary()?.successRate != null) {
+                  {{ summary()?.successRate }}%
+                } @else {
+                  —
+                }
+
+              </strong>
+
+              <span>Success rate</span>
+
+            </div>
+
+          </div>
+
+          <div class="outcome-row">
+
+            <span>
+              <i class="outcome-dot green"></i>
+              Successful
+            </span>
+
+            <strong>
+              {{ summary()?.successfulLogins ?? '—' }}
+            </strong>
+
+          </div>
+
+          <div class="outcome-row">
+
+            <span>
+              <i class="outcome-dot red"></i>
+              Failed
+            </span>
+
+            <strong>
+              {{ summary()?.failedLogins ?? '—' }}
+            </strong>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Device Analytics -->
+
+  <div class="distribution-grid">
+
+    <div class="box">
+
+      <div class="box-header">
+        <div class="box-title">
+          Sessions by Device
+        </div>
+      </div>
+
+      <div class="box-body">
+
+        @if (deviceSeries().length > 0) {
+
+          <apx-chart
+            [series]="deviceSeries()"
+            [chart]="deviceChart"
+            [labels]="deviceLabels()"
+            [colors]="deviceColors"
+            [plotOptions]="donutOptions"
+            [legend]="chartLegend"
+          ></apx-chart>
+
+        } @else {
+
+          <div class="empty-chart">
+            No active session data
+          </div>
+
+        }
+
+      </div>
+
+    </div>
+
+    <div class="box">
+
+      <div class="box-header">
+        <div class="box-title">
+          Browser Distribution
+        </div>
+      </div>
+
+      <div class="box-body">
+
+        @for (
+          browser of browserStats();
+          track browser.name
+        ) {
+
+          <div class="distribution-item">
+
+            <div class="distribution-heading">
+
+              <span>
+                <i class="ri-global-line"></i>
+                {{ browser.name }}
+              </span>
+
+              <strong>
+                {{ browser.count }}
+                <small>
+                  ({{ percentage(browser, browserStats()) }}%)
+                </small>
+              </strong>
+
+            </div>
+
+            <div class="distribution-track">
+
+              <div
+                class="distribution-fill purple-fill"
+                [style.width.%]="percentage(browser, browserStats())"
+              ></div>
+
+            </div>
+
+          </div>
+
+        } @empty {
+
+          <div class="empty-chart">
+            No browser information available
+          </div>
+
+        }
+
+      </div>
+
+    </div>
+
+    <div class="box">
+
+      <div class="box-header">
+        <div class="box-title">
+          Operating Systems
+        </div>
+      </div>
+
+      <div class="box-body">
+
+        @for (
+          os of osStats();
+          track os.name
+        ) {
+
+          <div class="distribution-item">
+
+            <div class="distribution-heading">
+
+              <span>
+                <i class="ri-computer-line"></i>
+                {{ os.name }}
+              </span>
+
+              <strong>
+                {{ os.count }}
+                <small>
+                  ({{ percentage(os, osStats()) }}%)
+                </small>
+              </strong>
+
+            </div>
+
+            <div class="distribution-track">
+
+              <div
+                class="distribution-fill blue-fill"
+                [style.width.%]="percentage(os, osStats())"
+              ></div>
+
+            </div>
+
+          </div>
+
+        } @empty {
+
+          <div class="empty-chart">
+            No operating system information available
+          </div>
+
+        }
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Security Audit Table -->
+
+  <div class="box audit-box">
+
+    <div class="box-header justify-between">
+
+      <div>
+
+        <div class="box-title">
+          Security Audit Logs
+        </div>
+
+        <span class="chart-subtitle">
+          Complete authentication event history
+        </span>
+
+      </div>
+
+      <span class="period-badge">
+        {{ totalLogs() }} Events
+      </span>
+
+    </div>
+
+    <div class="box-body">
+
+      <div class="audit-filters">
+
+        <input
+          type="search"
+          class="form-control"
+          aria-label="Search audit logs"
+          placeholder="Search account, IP or browser..."
+          [value]="search()"
+          [disabled]="logsLoading()"
+          (input)="updateSearch($event)"
+          (keyup.enter)="applyFilters()"
+        >
+
+        <select
+          class="form-select"
+          aria-label="Event type"
+          [value]="eventFilter()"
+          [disabled]="logsLoading()"
+          (change)="updateEventFilter($event)"
+        >
+
+          <option value="">All Events</option>
+
+          @for (event of eventTypes; track event) {
+
+            <option [value]="event">
+              {{ eventName(event) }}
+            </option>
+
+          }
+
+        </select>
+
+        <select
+          class="form-select"
+          aria-label="Risk level"
+          [value]="riskFilter()"
+          [disabled]="logsLoading()"
+          (change)="updateRiskFilter($event)"
+        >
+
+          <option value="">All Risk Levels</option>
+
+          @for (risk of riskLevels; track risk) {
+
+            <option [value]="risk">
+              {{ risk }}
+            </option>
+
+          }
+
+        </select>
+
+        <button
+          type="button"
+          class="ti-btn ti-btn-primary"
+          [disabled]="logsLoading()"
+          (click)="applyFilters()"
+        >
+          <i class="ri-filter-3-line"></i>
+          Filter
+        </button>
+
+        <button
+          type="button"
+          class="ti-btn ti-btn-light"
+          [disabled]="logsLoading()"
+          (click)="resetFilters()"
+        >
+          Reset
+        </button>
+
+      </div>
+
+      @if (logsError()) {
+
+        <div class="dashboard-error" role="alert">
+          {{ logsError() }}
+        </div>
+
+      }
+
+      @if (logsLoading()) {
+
+        <div class="empty-chart" role="status">
+          Loading security events...
+        </div>
+
+      } @else {
+
+        <div class="table-responsive">
+
+          <table class="table text-nowrap">
+
+            <thead>
+
+              <tr>
+
+                <th>Event</th>
+
+                <th>Account</th>
+
+                <th>IP Address</th>
+
+                <th>Device / Browser</th>
+
+                <th>Risk Level</th>
+
+                <th>Date & Time</th>
+
+                <th>Details</th>
+
+              </tr>
+
+            </thead>
+
+            <tbody>
+
+              @for (log of logs(); track log.id) {
+
+                <tr>
+
+                  <td>
+
+                    <div class="event-name">
+                      {{ eventName(log.eventType) }}
+                    </div>
+
+                    <span
+                      class="event-status"
+                      [class.text-success]="log.status === 'SUCCESS'"
+                      [class.text-danger]="log.status === 'FAILURE'"
+                    >
+                      {{ log.status }}
+                    </span>
+
+                  </td>
+
+                  <td>
+
+                    <strong>
+                      {{ log.identifier ?? 'Unknown' }}
+                    </strong>
+
+                    <small class="table-secondary">
+                      {{ log.role ?? '—' }}
+                    </small>
+
+                  </td>
+
+                  <td>
+                    {{ log.ipAddress ?? 'Unknown' }}
+                  </td>
+
+                  <td>
+
+                    {{ log.browser ?? 'Unknown' }}
+
+                    <small class="table-secondary">
+                      {{ log.operatingSystem ?? 'Unknown' }}
+                    </small>
+
+                  </td>
+
+                  <td>
+
+                    <span
+                      class="risk-badge"
+                      [ngClass]="riskClass(log.riskLevel)"
+                    >
+                      {{ log.riskLevel }}
+                    </span>
+
+                  </td>
+
+                  <td>
+
+                    {{ log.createdAt | date:'medium' }}
+
+                  </td>
+
+                  <td>
+
+                    <button
+                      type="button"
+                      class="ti-btn ti-btn-sm ti-btn-soft-primary"
+                      aria-label="View event details"
+                      (click)="openEvent(log)"
+                    >
+
+                      <i class="ri-eye-line"></i>
+
+                    </button>
+
+                  </td>
+
+                </tr>
+
+              } @empty {
+
+                <tr>
+
+                  <td colspan="7">
+
+                    <div class="empty-chart">
+
+                      <i class="ri-file-search-line"></i>
+
+                      <p>No security events found.</p>
+
+                    </div>
+
+                  </td>
+
+                </tr>
+
+              }
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      }
+
+    </div>
+
+    <!-- Pagination -->
+
+    <div class="box-footer audit-pagination">
+
+      <span>
+        {{ totalLogs() }} records ·
+        Page {{ totalPages() ? page() : 0 }}
+        of {{ totalPages() }}
+      </span>
+
+      <div class="pagination-actions">
+
+        <button
+          type="button"
+          class="ti-btn ti-btn-light"
+          [disabled]="page() <= 1 || logsLoading()"
+          (click)="changePage(page() - 1)"
+        >
+          Previous
+        </button>
+
+        <button
+          type="button"
+          class="ti-btn ti-btn-light"
+          [disabled]="page() >= totalPages() || logsLoading()"
+          (click)="changePage(page() + 1)"
+        >
+          Next
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Security Event Details -->
+
+  @if (selectedEvent(); as log) {
+
+    <section
+      class="event-detail-panel box"
+      role="region"
+      aria-labelledby="event-detail-title"
+    >
+
+      <div class="box-header justify-between">
+
+        <h3 id="event-detail-title">
+          Security Event Details
+        </h3>
+
+        <button
+          type="button"
+          aria-label="Close details"
+          (click)="closeEvent()"
+        >
+
+          <i class="ri-close-line text-xl"></i>
+
+        </button>
+
+      </div>
+
+      <div class="box-body">
+
+        <dl class="event-detail-list">
+
+          <dt>Event</dt>
+          <dd>{{ eventName(log.eventType) }}</dd>
+
+          <dt>Account</dt>
+          <dd>{{ log.identifier ?? 'Unknown' }}</dd>
+
+          <dt>Role</dt>
+          <dd>{{ log.role ?? 'Unknown' }}</dd>
+
+          <dt>Status</dt>
+          <dd>{{ log.status }}</dd>
+
+          <dt>Risk Level</dt>
+          <dd>{{ log.riskLevel }}</dd>
+
+          <dt>IP Address</dt>
+          <dd>{{ log.ipAddress ?? 'Unknown' }}</dd>
+
+          <dt>Browser</dt>
+          <dd>{{ log.browser ?? 'Unknown' }}</dd>
+
+          <dt>Operating System</dt>
+          <dd>{{ log.operatingSystem ?? 'Unknown' }}</dd>
+
+          <dt>Device Type</dt>
+          <dd>{{ log.deviceType ?? 'Unknown' }}</dd>
+
+          <dt>Reason</dt>
+          <dd>{{ log.reason ?? 'Not specified' }}</dd>
+
+          <dt>Recorded At</dt>
+          <dd>{{ log.createdAt | date:'medium' }}</dd>
+
+        </dl>
+
+      </div>
+
+    </section>
+
+  }
+
+</div>
