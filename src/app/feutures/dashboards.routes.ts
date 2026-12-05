@@ -154,23 +154,66 @@ export const admin: Routes = [
         title: 'Mashalify - Manager',
       },
 
-      // Student
+     
+// =====================================
+// Student Routes
+// =====================================
 
-      {
-        path: 'students',
+{
+  path: 'students',
 
-        canActivate: [roleGuard],
+  canActivate: [roleGuard],
 
-        data: {
-          roles: ['student'],
-        },
+  canActivateChild: [roleGuard],
 
-        loadComponent: () =>
-          import('./students/dashboard/students')
-            .then(m => m.Students),
+  data: {
+    roles: ['student'],
+  },
 
-        title: 'Mashalify - Students',
+  children: [
+
+    // Student Dashboard
+
+    {
+      path: '',
+      pathMatch: 'full',
+
+      loadComponent: () =>
+        import('./students/dashboard/students')
+          .then(m => m.Students),
+
+      data: {
+        roles: ['student'],
+        parentTitle: 'pageHeader.dashboards',
+        subParentTitle: '',
+        childTitle: 'pageHeader.students',
       },
+
+      title: 'Mashalify - Students',
+    },
+
+    // My Courses
+
+    {
+      path: 'my-courses',
+
+      loadComponent: () =>
+        import('./students/my-courses/my-courses')
+          .then(m => m.MyCourses),
+
+      data: {
+        roles: ['student'],
+        parentTitle: 'Students',
+        subParentTitle: '',
+        childTitle: 'My Courses',
+      },
+
+      title: 'Mashalify - My Courses',
+    },
+
+  ],
+},
+
 
       // Teacher
 

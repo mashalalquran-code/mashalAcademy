@@ -1,0 +1,697 @@
+<div
+  class="quran-reader"
+  [attr.data-reading-theme]="settings().theme"
+  [style.--quran-font-family]="fontFamily()"
+  [style.--quran-font-weight]="effectiveFontWeight()"
+  [style.--quran-line-height]="settings().lineHeight"
+  [style.--quran-word-spacing]="effectiveWordSpacing() + 'px'"
+  [style.--quran-text-color]="settings().textColor"
+  [style.--quran-background]="settings().backgroundColor"
+  [style.--quran-alignment]="settings().alignment">
+
+  <!-- =====================================
+       READER HEADER
+  ====================================== -->
+
+  <header class="reader-header">
+
+    <div class="header-information">
+
+      <h2>Quran Reading</h2>
+
+      <p>Read and learn the Holy Quran</p>
+
+    </div>
+
+    <div class="header-badge">
+
+      <span>Hafs</span>
+
+      <span>114 Surahs</span>
+
+    </div>
+
+  </header>
+
+  <div class="reader-body">
+
+    <!-- =====================================
+         READING SETTINGS
+    ====================================== -->
+
+    <app-reading-settings />
+
+    <!-- =====================================
+         SURAH AND AYAH SELECTION
+    ====================================== -->
+
+    <div class="selection-grid">
+
+      <!-- Surah Selection -->
+
+      <div class="selection-field">
+
+        <label for="surah-select">
+          Select Surah
+        </label>
+
+        <select
+          id="surah-select"
+          [value]="surahId()"
+          [disabled]="loadingSurahs() || !surahs().length"
+          (change)="selectSurah($event)">
+
+          @for (
+            surah of surahs();
+            track surah.surah
+          ) {
+
+            <option [value]="surah.surah">
+
+              Surah {{ surah.surah }}
+              ({{ surah.ayahCount }} Ayahs)
+
+            </option>
+
+          }
+
+        </select>
+
+        @if (surahListError()) {
+
+          <div
+            class="reader-error"
+            role="alert">
+
+            {{ surahListError() }}
+
+          </div>
+
+          <button
+            type="button"
+            class="reader-btn"
+            [disabled]="loadingSurahs()"
+            (click)="loadSurahs()">
+
+            Retry
+
+          </button>
+
+        }
+
+      </div>
+
+      <!-- Ayah Selection -->
+
+      <div class="selection-field">
+
+        <label for="ayah-select">
+          Select Ayah
+        </label>
+
+        <select
+          id="ayah-select"
+          [value]="currentIndex()"
+          [disabled]="loading() || !ayahs().length"
+          (change)="selectAyah($event)">
+
+          @for (
+            ayah of ayahs();
+            track ayah.ayah;
+            let i = $index
+          ) {
+
+            <option [value]="i">
+
+              Ayah {{ ayah.ayah }}
+
+            </option>
+
+          }
+
+        </select>
+
+      </div>
+
+    </div>
+
+    <!-- =====================================
+         READING TOOLBAR
+    ====================================== -->
+
+    <div class="reader-toolbar">
+
+      <!-- Reading Mode -->
+
+      <div class="control-group">
+
+        <button
+          type="button"
+          class="reader-btn"
+          [class.is-active]="readingMode() === 'single'"
+          [attr.aria-pressed]="readingMode() === 'single'"
+          (click)="setReadingMode('single')">
+
+          Single Ayah
+
+        </button>
+
+        <button
+          type="button"
+          class="reader-btn"
+          [class.is-active]="readingMode() === 'all'"
+          [attr.aria-pressed]="readingMode() === 'all'"
+          (click)="setReadingMode('all')">
+
+          All Ayahs
+
+        </button>
+
+      </div>
+
+      <!-- Arabic Font Size -->
+
+      <div class="control-group">
+
+        <button
+          type="button"
+          class="reader-btn font-button"
+          aria-label="Decrease Arabic font size"
+          [disabled]="fontSize() <= 20"
+          (click)="decreaseFont()">
+
+          A−
+
+        </button>
+
+        <span class="font-size">
+
+          {{ fontSize() }}px
+
+        </span>
+
+        <button
+          type="button"
+          class="reader-btn font-button"
+          aria-label="Increase Arabic font size"
+          [disabled]="fontSize() >= 100"
+          (click)="increaseFont()">
+
+          A+
+
+        </button>
+
+      </div>
+
+      <!-- =====================================
+           PASHTO TRANSLATION CONTROLS
+      ====================================== -->
+
+      <div class="control-group">
+
+        <button
+          type="button"
+          class="reader-btn pashto-toggle"
+          lang="ps"
+          dir="rtl"
+          [class.is-active]="showPashtoTranslation()"
+          [attr.aria-pressed]="showPashtoTranslation()"
+          (click)="togglePashtoTranslation()">
+
+          پښتو ژباړه
+
+        </button>
+
+        @if (showPashtoTranslation()) {
+
+          <button
+            type="button"
+            class="reader-btn font-button"
+            aria-label="Decrease translation font size"
+            [disabled]="translationFontSize() <= 16"
+            (click)="decreaseTranslationFont()">
+
+            T−
+
+          </button>
+
+          <span class="font-size">
+
+            {{ translationFontSize() }}px
+
+          </span>
+
+          <button
+            type="button"
+            class="reader-btn font-button"
+            aria-label="Increase translation font size"
+            [disabled]="translationFontSize() >= 40"
+            (click)="increaseTranslationFont()">
+
+            T+
+
+          </button>
+
+        }
+
+      </div>
+
+    </div>
+
+    <!-- =====================================
+         TRANSLATION LOADING AND ERROR
+    ====================================== -->
+
+    @if (showPashtoTranslation()) {
+
+      @if (loadingTranslation()) {
+
+        <div
+          class="translation-status"
+          lang="ps"
+          dir="rtl"
+          role="status">
+
+          پښتو ژباړه ترلاسه کېږي...
+
+        </div>
+
+      } @else if (translationError()) {
+
+        <div
+          class="reader-error"
+          role="alert">
+
+          {{ translationError() }}
+
+        </div>
+
+      }
+
+    }
+
+    <!-- Shared Quran Audio Player -->
+    @if (!loading() && !error() && ayahs().length) {
+      <app-quran-audio-player
+        [ayahs]="ayahs()"
+        [currentIndex]="currentIndex()"
+        (ayahChange)="onAudioAyahChange($event)"
+      />
+    }
+
+    <!-- =====================================
+         QURAN LOADING STATE
+    ====================================== -->
+
+    @if (loading()) {
+
+      <div
+        class="loading-container"
+        role="status"
+        aria-live="polite">
+
+        <div
+          class="reader-spinner"
+          aria-hidden="true">
+        </div>
+
+        <p>Loading Quran...</p>
+
+      </div>
+
+    } @else if (error()) {
+
+      <div
+        class="reader-error"
+        role="alert">
+
+        {{ error() }}
+
+      </div>
+
+    } @else {
+
+      <!-- =====================================
+           SURAH INFORMATION
+      ====================================== -->
+
+      <div class="surah-information">
+
+        <div>
+
+          <h3>Surah {{ surahId() }}</h3>
+
+          <p class="surah-description">
+
+            Holy Quran · Hafs
+
+          </p>
+
+        </div>
+
+        <span class="ayah-count">
+
+          {{ totalAyahs() }} Ayahs
+
+        </span>
+
+      </div>
+
+      <!-- =====================================
+           SINGLE AYAH MODE
+      ====================================== -->
+
+      @if (readingMode() === 'single') {
+
+        @if (currentAyah(); as ayah) {
+
+          <article class="ayah-card single-ayah">
+
+            <!-- Ayah Metadata -->
+
+            <div class="ayah-metadata">
+
+              <span>
+                Ayah {{ ayah.ayah }}
+              </span>
+
+              <span>
+                Juz {{ ayah.juz ?? '—' }}
+              </span>
+
+              <span>
+                Page {{ ayah.page ?? '—' }}
+              </span>
+
+            </div>
+
+            <!-- Arabic Quran Text -->
+
+            <div class="ayah-content">
+
+              @if (fontMode() === 'glyph') {
+
+                <app-glyph-ayah
+                  [ayah]="ayah"
+                  [fontSize]="fontSize()"
+                />
+
+              } @else {
+
+                <div
+                  class="quran-text"
+                  dir="rtl"
+                  lang="ar"
+                  [style.font-size.px]="fontSize()">
+
+                  {{ ayah.text }}
+
+                </div>
+
+              }
+
+            </div>
+
+            <!-- =====================================
+                 SINGLE AYAH PASHTO TRANSLATION
+            ====================================== -->
+
+            @if (
+              showPashtoTranslation() &&
+              !loadingTranslation() &&
+              !translationError()
+            ) {
+
+              <section
+                class="ayah-translation"
+                lang="ps"
+                dir="rtl">
+
+                <div class="translation-heading">
+
+                  <span>
+
+                    پښتو ژباړه
+
+                  </span>
+
+                </div>
+
+                <p
+                  class="pashto-text"
+                  [style.font-size.px]="translationFontSize()">
+
+                  {{
+                    pashtoTranslations()[ayah.ayah]
+                    ?? 'ژباړه موجوده نه ده.'
+                  }}
+
+                </p>
+
+              </section>
+
+            }
+
+          </article>
+
+          <!-- =====================================
+               AYAH NAVIGATION
+          ====================================== -->
+
+          <div class="ayah-navigation">
+
+            <button
+              type="button"
+              class="reader-btn navigation-btn"
+              [disabled]="isFirstAyah()"
+              (click)="previousAyah()">
+
+              ← Previous Ayah
+
+            </button>
+
+            <div class="reading-position">
+
+              <strong>
+
+                {{ currentIndex() + 1 }}
+
+              </strong>
+
+              <span>
+
+                / {{ ayahs().length }}
+
+              </span>
+
+            </div>
+
+            <button
+              type="button"
+              class="reader-btn navigation-btn"
+              [disabled]="isLastAyah()"
+              (click)="nextAyah()">
+
+              Next Ayah →
+
+            </button>
+
+          </div>
+
+          <!-- =====================================
+               READING PROGRESS
+          ====================================== -->
+
+          <div class="reading-progress">
+
+            <div class="progress-information">
+
+              <span>Reading position</span>
+
+              <strong>{{ progress() }}%</strong>
+
+            </div>
+
+            <div
+              class="progress-track"
+              role="progressbar"
+              aria-label="Current reading position"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-valuenow]="progress()">
+
+              <div
+                class="progress-fill"
+                [style.width.%]="progress()">
+              </div>
+
+            </div>
+
+          </div>
+
+        } @else {
+
+          <div class="empty-state">
+
+            No ayahs available.
+
+          </div>
+
+        }
+
+      } @else {
+
+        <!-- =====================================
+             ALL AYAHS MODE
+        ====================================== -->
+
+        <div class="surah-content">
+
+          @for (
+            ayah of ayahs();
+            track ayah.surah + ':' + ayah.ayah
+          ) {
+
+            <article class="ayah-card"
+              [class.current-ayah]="currentAyah()?.ayah === ayah.ayah">
+
+              <!-- Ayah Metadata -->
+
+              <div class="ayah-metadata">
+
+                <span>
+                  Ayah {{ ayah.ayah }}
+                </span>
+
+                <span>
+                  Juz {{ ayah.juz ?? '—' }}
+                </span>
+
+                <span>
+                  Page {{ ayah.page ?? '—' }}
+                </span>
+
+              </div>
+
+              <!-- Arabic Quran Text -->
+
+              <div class="ayah-content">
+
+                @if (fontMode() === 'glyph') {
+
+                  <app-glyph-ayah
+                    [ayah]="ayah"
+                    [fontSize]="fontSize()"
+                  />
+
+                } @else {
+
+                  <div
+                    class="quran-text"
+                    dir="rtl"
+                    lang="ar"
+                    [style.font-size.px]="fontSize()">
+
+                    {{ ayah.text }}
+
+                  </div>
+
+                }
+
+              </div>
+
+              <!-- =====================================
+                   ALL AYAHS PASHTO TRANSLATION
+              ====================================== -->
+
+              @if (
+                showPashtoTranslation() &&
+                !loadingTranslation() &&
+                !translationError()
+              ) {
+
+                <section
+                  class="ayah-translation"
+                  lang="ps"
+                  dir="rtl">
+
+                  <div class="translation-heading">
+
+                    <span>
+
+                      پښتو ژباړه
+
+                    </span>
+
+                  </div>
+
+                  <p
+                    class="pashto-text"
+                    [style.font-size.px]="translationFontSize()">
+
+                    {{
+                      pashtoTranslations()[ayah.ayah]
+                      ?? 'ژباړه موجوده نه ده.'
+                    }}
+
+                  </p>
+
+                </section>
+
+              }
+
+            </article>
+
+          } @empty {
+
+            <div class="empty-state">
+
+              No ayahs available.
+
+            </div>
+
+          }
+
+        </div>
+
+      }
+
+    }
+
+    <!-- =====================================
+         SURAH NAVIGATION
+    ====================================== -->
+
+    <footer class="surah-navigation">
+
+      <button
+        type="button"
+        class="reader-btn"
+        [disabled]="loading() || surahId() <= 1"
+        (click)="previousSurah()">
+
+        ← Previous Surah
+
+      </button>
+
+      <span class="surah-position">
+
+        Surah {{ surahId() }} of 114
+
+      </span>
+
+      <button
+        type="button"
+        class="reader-btn"
+        [disabled]="loading() || surahId() >= 114"
+        (click)="nextSurah()">
+
+        Next Surah →
+
+      </button>
+
+    </footer>
+
+  </div>
+
+</div>

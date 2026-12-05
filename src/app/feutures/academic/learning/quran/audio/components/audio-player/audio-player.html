@@ -1,0 +1,654 @@
+<div class="quran-audio-player">
+
+  <!-- Audio Engine -->
+
+  <audio
+    #audioElement
+    preload="none"
+    (timeupdate)="onTimeUpdate()"
+    (seeking)="onSeeking()"
+    (seeked)="onSeeked()"
+    (loadedmetadata)="onLoadedMetadata()"
+    (playing)="onPlaying()"
+    (pause)="onPause()"
+    (waiting)="onWaiting()"
+    (canplay)="onCanPlay()"
+    (ended)="onEnded()"
+    (error)="onAudioError()">
+  </audio>
+
+  <!-- Header -->
+
+  <header class="audio-header">
+
+    <div class="audio-heading">
+
+      <h3>Quran Audio</h3>
+
+      <p>
+
+        @if (settings().languageMode === 'pashto') {
+
+          Pashto Audio Translation
+
+        } @else {
+
+          {{ service.selectedReciter().name }}
+
+        }
+
+      </p>
+
+    </div>
+
+    <button
+      type="button"
+      class="audio-btn"
+      [attr.aria-expanded]="settingsOpen()"
+      (click)="toggleSettings()">
+
+      <i class="ri-settings-3-line"></i>
+
+      Settings
+
+    </button>
+
+  </header>
+
+  <!-- Audio Language -->
+
+  <div class="audio-language-selection">
+
+    <div class="audio-field">
+
+      <label for="audio-language">
+
+        Audio Language
+
+      </label>
+
+      <select
+        id="audio-language"
+        [value]="settings().languageMode"
+        (change)="changeLanguageMode($event)">
+
+        <option value="arabic">
+
+          Arabic Only
+
+        </option>
+
+        <option value="pashto">
+
+          Pashto Translation Only
+
+        </option>
+
+        <option value="arabic-pashto">
+
+          Arabic + Pashto Translation
+
+        </option>
+
+      </select>
+
+    </div>
+
+    @if (settings().languageMode === 'arabic-pashto') {
+
+      <p class="audio-language-note">
+
+        Arabic recitation followed by Pashto
+        translation for each ayah.
+
+      </p>
+
+    }
+
+  </div>
+
+  <!-- Arabic Reciter Settings -->
+
+  @if (settings().languageMode !== 'pashto') {
+
+    <div class="audio-selection">
+
+      <div class="audio-field">
+
+        <label for="audio-reciter">
+
+          Select Reciter
+
+        </label>
+
+        <select
+          id="audio-reciter"
+          [value]="settings().reciterId"
+          (change)="changeReciter($event)">
+
+          @for (
+            reciter of reciters;
+            track reciter.id
+          ) {
+
+            <option [value]="reciter.id">
+
+              {{ reciter.name }}
+
+            </option>
+
+          }
+
+        </select>
+
+      </div>
+
+      <div class="audio-field">
+
+        <label for="audio-quality">
+
+          Audio Quality
+
+        </label>
+
+        <select
+          id="audio-quality"
+          [value]="settings().quality"
+          (change)="changeQuality($event)">
+
+          @for (
+            quality of qualities();
+            track quality.bitrate
+          ) {
+
+            <option [value]="quality.bitrate">
+
+              {{ quality.bitrate }} kbps
+
+            </option>
+
+          }
+
+        </select>
+
+      </div>
+
+    </div>
+
+  }
+
+  <!-- Pashto Translation Source -->
+
+  @if (settings().languageMode !== 'arabic') {
+
+    <div class="translation-audio-info">
+
+      <i class="ri-translate-2"></i>
+
+      <div>
+
+        <strong
+          class="pashto-audio-title"
+          lang="ps"
+          dir="rtl">
+
+          د قرآن کریم پښتو صوتي ژباړه
+
+        </strong>
+
+        <small>
+
+          Holy Quran Pashto · Audio Edition 1
+
+        </small>
+
+      </div>
+
+    </div>
+
+  }
+
+  <!-- Current Ayah -->
+
+  @if (currentAyah(); as ayah) {
+
+    <div class="current-track">
+
+      <i class="ri-headphone-line"></i>
+
+      <span>
+
+        Surah {{ ayah.surah }} · Ayah {{ ayah.ayah }}
+
+      </span>
+
+    </div>
+
+    <!-- Current Audio Stage -->
+
+    <div class="playback-stage">
+
+      <span
+        class="stage-label"
+        [class.pashto-stage]="isPashtoPlaying()">
+
+        @if (playing()) {
+
+          <span class="playing-indicator"></span>
+
+        }
+
+        {{ playbackLabel() }}
+
+      </span>
+
+    </div>
+
+    <!-- Arabic and Pashto Sequence -->
+
+    @if (settings().languageMode === 'arabic-pashto') {
+
+      <div class="audio-sequence">
+
+        <div
+          class="sequence-item"
+          [class.stage-active]="
+            playbackStage() === 'arabic'
+          ">
+
+          <i class="ri-volume-up-line"></i>
+
+          <span>Arabic</span>
+
+        </div>
+
+        <i
+          class="ri-arrow-right-line sequence-arrow">
+        </i>
+
+        <div
+          class="sequence-item"
+          [class.stage-active]="
+            playbackStage() === 'pashto'
+          ">
+
+          <i class="ri-translate-2"></i>
+
+          <span lang="ps">پښتو ژباړه</span>
+
+        </div>
+
+      </div>
+
+    }
+
+  }
+
+  <!-- Audio Progress -->
+
+  <div class="audio-progress">
+
+    <input
+      type="range"
+      min="0"
+      step="0.1"
+      aria-label="Audio playback position"
+      [max]="duration() || 1"
+      [value]="currentTime()"
+      [disabled]="!duration()"
+      (input)="seek($event)">
+
+    <div class="audio-time">
+
+      <span>
+        {{ formatTime(currentTime()) }}
+      </span>
+
+      <span>
+        {{ formatTime(duration()) }}
+      </span>
+
+    </div>
+
+  </div>
+
+  <!-- Playback Controls -->
+
+  <div class="playback-controls">
+
+    <button
+      type="button"
+      class="audio-btn icon-btn"
+      aria-label="Previous ayah"
+      [disabled]="isFirstAyah() || !currentAyah()"
+      (click)="previousAyah()">
+
+      <i class="ri-skip-back-fill"></i>
+
+    </button>
+
+    <button
+      type="button"
+      class="audio-btn play-btn"
+      [disabled]="!currentAyah()"
+      [attr.aria-label]="
+        playing() || loading()
+          ? 'Pause'
+          : 'Play'
+      "
+      (click)="togglePlay()">
+
+      @if (loading()) {
+
+        <span class="audio-spinner"></span>
+
+      } @else if (playing()) {
+
+        <i class="ri-pause-fill"></i>
+
+      } @else {
+
+        <i class="ri-play-fill"></i>
+
+      }
+
+    </button>
+
+    <button
+      type="button"
+      class="audio-btn icon-btn"
+      aria-label="Next ayah"
+      [disabled]="isLastAyah() || !currentAyah()"
+      (click)="nextAyah()">
+
+      <i class="ri-skip-forward-fill"></i>
+
+    </button>
+
+    <button
+      type="button"
+      class="audio-btn icon-btn"
+      aria-label="Stop playback"
+      (click)="stop()">
+
+      <i class="ri-stop-fill"></i>
+
+    </button>
+
+  </div>
+
+  <!-- Full Surah -->
+
+  <div class="surah-playback">
+
+    <button
+      type="button"
+      class="audio-btn"
+      [disabled]="!ayahs().length"
+      (click)="playSurah()">
+
+      <i class="ri-play-list-2-line"></i>
+
+      Play Full Surah
+
+    </button>
+
+    @if (settings().repeatMode === 'ayah') {
+
+      <span class="repeat-information">
+
+        Completed repetitions:
+
+        {{ repeatedTimes() }}
+        /
+        {{ settings().repeatCount }}
+
+      </span>
+
+    }
+
+  </div>
+
+  <!-- Error -->
+
+  @if (error()) {
+
+    <div class="audio-error" role="alert">
+
+      <span>{{ error() }}</span>
+
+      <button
+        type="button"
+        class="audio-btn"
+        (click)="retryAudio()">
+
+        Retry
+
+      </button>
+
+    </div>
+
+  }
+
+  <!-- Advanced Settings -->
+
+  @if (settingsOpen()) {
+
+    <section class="audio-settings">
+
+      <h4>Playback Settings</h4>
+
+      <div class="settings-grid">
+
+        <!-- Speed -->
+
+        <div class="audio-field">
+
+          <label for="audio-speed">
+
+            Playback Speed
+
+          </label>
+
+          <select
+            id="audio-speed"
+            [value]="settings().playbackRate"
+            (change)="changeSpeed($event)">
+
+            <option value="0.5">0.5x</option>
+
+            <option value="0.75">0.75x</option>
+
+            <option value="1">1x Normal</option>
+
+            <option value="1.25">1.25x</option>
+
+            <option value="1.5">1.5x</option>
+
+            <option value="1.75">1.75x</option>
+
+            <option value="2">2x</option>
+
+          </select>
+
+        </div>
+
+        <!-- Repeat Mode -->
+
+        <div class="audio-field">
+
+          <label for="audio-repeat">
+
+            Repeat Mode
+
+          </label>
+
+          <select
+            id="audio-repeat"
+            [value]="settings().repeatMode"
+            (change)="changeRepeatMode($event)">
+
+            <option value="none">
+
+              No Repeat
+
+            </option>
+
+            <option value="ayah">
+
+              Repeat Ayah
+
+            </option>
+
+            <option value="surah">
+
+              Repeat Surah
+
+            </option>
+
+          </select>
+
+        </div>
+
+        <!-- Repeat Count -->
+
+        @if (settings().repeatMode === 'ayah') {
+
+          <div class="audio-field">
+
+            <label for="repeat-count">
+
+              Repeat Count
+
+            </label>
+
+            <select
+              id="repeat-count"
+              [value]="settings().repeatCount"
+              (change)="changeRepeatCount($event)">
+
+              @for (
+                count of [1, 2, 3, 5, 10, 15, 20];
+                track count
+              ) {
+
+                <option [value]="count">
+
+                  {{ count }} Times
+
+                </option>
+
+              }
+
+            </select>
+
+          </div>
+
+        }
+
+        <!-- Volume -->
+
+        <div class="audio-field">
+
+          <label for="audio-volume">
+
+            Volume
+
+            {{ (settings().volume * 100).toFixed(0) }}%
+
+          </label>
+
+          <input
+            id="audio-volume"
+            type="range"
+            min="0"
+            max="1"
+            step="0.05"
+            [value]="settings().volume"
+            (input)="changeVolume($event)">
+
+        </div>
+
+        <!-- Auto Next -->
+
+        <label class="audio-checkbox">
+
+          <input
+            type="checkbox"
+            [checked]="settings().autoNext"
+            (change)="toggleAutoNext($event)">
+
+          Automatically play next ayah
+
+        </label>
+
+      </div>
+
+      <div class="settings-footer">
+
+        <small>
+
+          Audio preferences are saved automatically.
+
+        </small>
+
+        <button
+          type="button"
+          class="audio-btn"
+          (click)="resetSettings()">
+
+          Reset Settings
+
+        </button>
+
+      </div>
+
+    </section>
+
+  }
+
+  <!-- Audio Sources -->
+
+  <footer class="audio-source">
+
+    @if (settings().languageMode !== 'pashto') {
+
+      <div>
+
+        Arabic audio:
+
+        <a
+          href="https://everyayah.com/"
+          target="_blank"
+          rel="noopener noreferrer">
+
+          EveryAyah
+
+        </a>
+
+      </div>
+
+    }
+
+    @if (settings().languageMode !== 'arabic') {
+
+      <div>
+
+        Pashto audio:
+
+        <a
+          href="https://www.holyquranpashto.com/"
+          target="_blank"
+          rel="noopener noreferrer">
+
+          Holy Quran Pashto
+
+        </a>
+
+      </div>
+
+    }
+
+  </footer>
+
+</div>

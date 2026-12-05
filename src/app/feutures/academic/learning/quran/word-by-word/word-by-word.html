@@ -1,0 +1,764 @@
+<div
+  class="wbw-reader"
+
+  [attr.data-reading-theme]="settings().theme"
+
+  [style.--quran-font-family]="fontFamily()"
+
+  [style.--quran-font-weight]="effectiveFontWeight()"
+
+  [style.--quran-line-height]="settings().lineHeight"
+
+  [style.--quran-word-spacing]="effectiveWordSpacing() + 'px'"
+
+  [style.--quran-text-color]="settings().textColor"
+
+  [style.--quran-background]="settings().backgroundColor"
+
+  [style.--quran-alignment]="settings().alignment">
+
+  <!-- Header -->
+
+  <header class="wbw-header">
+
+    <div>
+
+      <h2>Quran Word by Word</h2>
+
+      <p>Click a word to hear its Arabic pronunciation and read its meaning</p>
+
+    </div>
+
+    <span class="language-label">
+
+      Arabic / English Word Meaning / Pashto Ayah Translation
+
+    </span>
+
+  </header>
+
+  <div class="wbw-body">
+
+    <!-- Reading Settings -->
+
+    <app-reading-settings />
+
+    @if (settingsService.isGlyph()) {
+
+      <p class="settings-note">
+
+        Word-by-word uses the Unicode Quran font
+        instead of Madani glyph encoding.
+
+      </p>
+
+    }
+
+    <!-- Selection -->
+
+    <div class="selection-grid">
+
+      <div class="selection-field">
+
+        <label for="wbw-surah">
+
+          Select Surah
+
+        </label>
+
+        <select
+          id="wbw-surah"
+          [value]="surahId()"
+          [disabled]="loadingSurahs() || !surahs().length"
+          (change)="selectSurah($event)">
+
+          @for (surah of surahs(); track surah.surah) {
+
+            <option [value]="surah.surah">
+
+              Surah {{ surah.surah }}
+              ({{ surah.ayahCount }} Ayahs)
+
+            </option>
+
+          }
+
+        </select>
+
+        @if (surahListError()) {
+
+          <p class="error-message">
+
+            {{ surahListError() }}
+
+          </p>
+
+          <button
+            type="button"
+            class="wbw-btn"
+            (click)="loadSurahs()">
+
+            Retry
+
+          </button>
+
+        }
+
+      </div>
+
+      <div class="selection-field">
+
+        <label for="wbw-ayah">
+
+          Select Ayah
+
+        </label>
+
+        <select
+          id="wbw-ayah"
+          [value]="currentIndex()"
+          [disabled]="loading() || !ayahs().length"
+          (change)="selectAyah($event)">
+
+          @for (
+            ayah of ayahs();
+            track ayah.ayah;
+            let i = $index
+          ) {
+
+            <option [value]="i">
+
+              Ayah {{ ayah.ayah }}
+
+            </option>
+
+          }
+
+        </select>
+
+      </div>
+
+    </div>
+
+    <!-- Toolbar -->
+
+    <div class="wbw-toolbar">
+
+      <div class="control-group">
+
+        <button
+          type="button"
+          class="wbw-btn"
+          [class.active]="readingMode() === 'single'"
+          [attr.aria-pressed]="readingMode() === 'single'"
+          (click)="setReadingMode('single')">
+
+          Single Ayah
+
+        </button>
+
+        <button
+          type="button"
+          class="wbw-btn"
+          [class.active]="readingMode() === 'all'"
+          [attr.aria-pressed]="readingMode() === 'all'"
+          (click)="setReadingMode('all')">
+
+          All Ayahs
+
+        </button>
+
+      </div>
+
+      <div class="control-group">
+
+        <button
+          type="button"
+          class="wbw-btn"
+          [class.active]="showTranslation()"
+          [attr.aria-pressed]="showTranslation()"
+          (click)="toggleTranslation()">
+
+          Word Meaning
+
+        </button>
+
+        <button
+          type="button"
+          class="wbw-btn"
+          [class.active]="showFullAyah()"
+          [attr.aria-pressed]="showFullAyah()"
+          (click)="toggleFullAyah()">
+
+          Full Ayah
+
+        </button>
+
+        <button
+          type="button"
+          class="wbw-btn"
+          [class.active]="showWordNumbers()"
+          [attr.aria-pressed]="showWordNumbers()"
+          (click)="toggleWordNumbers()">
+
+          Word Numbers
+
+        </button>
+
+      </div>
+
+      <div class="control-group">
+
+        <button
+          type="button"
+          class="wbw-btn"
+          aria-label="Decrease font size"
+          [disabled]="fontSize() <= 20"
+          (click)="decreaseFont()">
+
+          A−
+
+        </button>
+
+        <span class="font-size">
+
+          {{ fontSize() }}px
+
+        </span>
+
+        <button
+          type="button"
+          class="wbw-btn"
+          aria-label="Increase font size"
+          [disabled]="fontSize() >= 100"
+          (click)="increaseFont()">
+
+          A+
+
+        </button>
+
+      </div>
+
+      <div class="control-group">
+        <button type="button" class="wbw-btn pashto-toggle"
+          lang="ps" dir="rtl"
+          [class.active]="showPashtoTranslation()"
+          [attr.aria-pressed]="showPashtoTranslation()"
+          (click)="togglePashtoTranslation()">پښتو ژباړه</button>
+        @if (showPashtoTranslation()) {
+          <button type="button" class="wbw-btn"
+            aria-label="Decrease translation font size"
+            [disabled]="translationFontSize() <= 16"
+            (click)="decreaseTranslationFont()">T−</button>
+          <span class="font-size">{{ translationFontSize() }}px</span>
+          <button type="button" class="wbw-btn"
+            aria-label="Increase translation font size"
+            [disabled]="translationFontSize() >= 40"
+            (click)="increaseTranslationFont()">T+</button>
+        }
+      </div>
+      <div class="control-group">
+        <button type="button" class="wbw-btn" [class.active]="highlightEnabled()"
+          [attr.aria-pressed]="highlightEnabled()" (click)="toggleWordHighlight()">Word Highlight</button>
+        <button type="button" class="wbw-btn" [class.active]="autoScrollEnabled()"
+          [attr.aria-pressed]="autoScrollEnabled()" (click)="toggleAutoScroll()">Auto Scroll</button>
+      </div>
+    </div>
+@if (wordAudioError()) {
+
+  <div
+    class="word-audio-error"
+    role="alert">
+
+    <i class="ri-error-warning-line"></i>
+
+    <span>
+
+      {{ wordAudioError() }}
+
+    </span>
+
+    @if (selectedWord()?.audio) {
+
+      <button
+        type="button"
+        class="wbw-btn"
+        (click)="replaySelectedWord()">
+
+        Retry
+
+      </button>
+
+    }
+
+  </div>
+
+}
+    @if (showPashtoTranslation()) {
+      @if (loadingTranslation()) {
+        <p class="translation-status" lang="ps" dir="rtl" role="status">پښتو ژباړه ترلاسه کېږي...</p>
+      } @else if (translationError()) {
+        <div class="error-message" role="alert">{{ translationError() }}</div>
+      }
+    }
+
+    <!-- Shared Quran Audio Player -->
+    @if (!loading() && !error() && ayahs().length) {
+      <app-quran-audio-player
+        [ayahs]="ayahs()"
+        [currentIndex]="currentIndex()"
+        (ayahChange)="onAudioAyahChange($event)"
+        (playbackStarting)="stopWordAudio()"
+      />
+    }
+
+    @if (highlightEnabled() && synchronizationStatus() !== 'idle') {
+      <div class="synchronization-status" role="status"
+        [class.sync-ready]="synchronizationStatus() === 'ready'"
+        [class.sync-unavailable]="synchronizationStatus() === 'unavailable'"
+        [class.sync-error]="synchronizationStatus() === 'error'">
+        {{ synchronizationLabel() }}
+      </div>
+    }
+
+    <!-- Loading -->
+
+    @if (loading()) {
+
+      <div class="loading-state" role="status">
+
+        <div class="wbw-spinner"></div>
+
+        <p>Loading Quran words...</p>
+
+      </div>
+
+    } @else if (error()) {
+
+      <div class="error-message" role="alert">
+
+        {{ error() }}
+
+      </div>
+
+    } @else {
+
+      <!-- Surah Statistics -->
+
+      <div class="surah-summary">
+
+        <h3>Surah {{ surahId() }}</h3>
+
+        <div class="summary-items">
+
+          <span>{{ totalAyahs() }} Ayahs</span>
+
+          <span>{{ totalWords() }} Word Units</span>
+
+        </div>
+
+      </div>
+
+      <!-- Ayah List -->
+
+      @for (ayah of displayedAyahs(); track ayah.surah + ':' + ayah.ayah) {
+
+        <article class="ayah-card"
+              [class.current-ayah]="currentAyah()?.ayah === ayah.ayah">
+
+          <!-- Metadata -->
+
+          <div class="ayah-metadata">
+
+            <strong>Ayah {{ ayah.ayah }}</strong>
+
+            <span>Juz {{ ayah.juz ?? '—' }}</span>
+
+            <span>Page {{ ayah.page ?? '—' }}</span>
+
+            <span>{{ ayah.words.length }} Word Units</span>
+
+          </div>
+
+          <!-- Complete Arabic Ayah -->
+
+          @if (showFullAyah()) {
+
+            <div class="full-ayah">
+
+              <div
+                class="arabic-text"
+                dir="rtl"
+                lang="ar"
+                [style.font-size.px]="fontSize()">
+
+                {{ ayah.text }}
+
+              </div>
+
+            </div>
+
+          }
+
+         <!-- Word-by-Word Content -->
+
+<div class="words-container" dir="rtl">
+
+  @for (
+    word of ayah.words;
+    track word.id
+  ) {
+
+    <button
+      type="button"
+
+      class="word-card"
+      [attr.data-word-id]="word.id"
+      [class.word-reciting]="isRecitingWord(word.id)"
+      [attr.aria-current]="isRecitingWord(word.id) ? 'true' : null"
+
+      [class.selected]="
+        selectedWord()?.id === word.id
+      "
+
+      [class.word-playing]="
+        isWordPlaying(word.id)
+      "
+
+      [class.word-loading]="
+        isWordLoading(word.id)
+      "
+
+      [attr.aria-pressed]="
+        (isWordPlaying(word.id) || isWordLoading(word.id))
+      "
+
+      [attr.aria-busy]="
+        isWordLoading(word.id)
+      "
+
+      (click)="selectWord(word)">
+
+      <!-- Word Number -->
+
+      @if (showWordNumbers()) {
+
+        <span class="word-number">
+
+          {{ word.position }}
+
+        </span>
+
+      }
+
+      <!-- Arabic Word -->
+
+      <span
+        class="arabic-word"
+        lang="ar"
+        dir="rtl"
+        [style.font-size.px]="fontSize()">
+
+        {{ word.text }}
+
+      </span>
+
+      <!-- English Translation -->
+
+      @if (showTranslation()) {
+
+        <span
+          class="word-translation"
+          lang="en"
+          dir="ltr">
+
+          {{
+            word.translation
+            ?? 'Meaning unavailable'
+          }}
+
+        </span>
+
+      }
+
+      <!-- Word Audio Status -->
+
+      @if (word.audio?.trim()) {
+
+        <span
+          class="word-audio-icon"
+          aria-hidden="true">
+
+          @if (isWordLoading(word.id)) {
+
+            <span
+              class="word-audio-spinner">
+            </span>
+
+          } @else if (isWordPlaying(word.id)) {
+
+            <i class="ri-stop-circle-line"></i>
+
+          } @else {
+
+            <i class="ri-volume-up-line"></i>
+
+          }
+
+        </span>
+
+      }
+
+    </button>
+
+  } @empty {
+
+    <p class="empty-state">
+
+      Word-by-word data is unavailable
+      for this ayah.
+
+    </p>
+
+  }
+
+</div>
+
+          @if (showPashtoTranslation() && !loadingTranslation() && !translationError()) {
+            <section class="ayah-translation" lang="ps" dir="rtl">
+              <div class="translation-heading"><span>د بشپړ آیت پښتو ژباړه</span></div>
+              <p class="pashto-text" [style.font-size.px]="translationFontSize()">
+                {{ pashtoTranslations()[ayah.ayah] ?? 'ژباړه موجوده نه ده.' }}
+              </p>
+            </section>
+          }
+
+        </article>
+
+      } @empty {
+
+        <div class="empty-state">
+
+          No ayahs available.
+
+        </div>
+
+      }
+
+      <!-- Selected Word Details -->
+
+      @if (selectedWord(); as word) {
+
+        <section class="word-details">
+
+          <div class="details-header">
+
+            <h4>Word Details</h4>
+
+            <button
+              type="button"
+              class="wbw-btn"
+              (click)="clearSelectedWord()">
+
+              Close
+
+            </button>
+
+          </div>
+
+          <div
+            class="arabic-text"
+            dir="rtl"
+            lang="ar"
+            [style.font-size.px]="fontSize()">
+
+            {{ word.text }}
+
+          </div>
+
+          <div class="details-grid">
+
+            <div>
+
+              <small>Meaning</small>
+
+              <strong>
+
+                {{ word.translation ?? 'Unavailable' }}
+
+              </strong>
+
+            </div>
+
+            <div>
+
+              <small>Simple Arabic</small>
+
+              <strong dir="rtl" lang="ar">
+
+                {{ word.simple ?? '—' }}
+
+              </strong>
+
+            </div>
+
+            <div>
+
+              <small>Position</small>
+
+              <strong>{{ word.position }}</strong>
+
+            </div>
+
+            <div>
+
+              <small>Page</small>
+
+              <strong>{{ word.page ?? '—' }}</strong>
+
+            </div>
+
+          </div>
+          @if (word.audio?.trim()) {
+
+  <div class="word-details-audio">
+
+    <button
+      type="button"
+      class="wbw-btn word-replay-btn"
+      [disabled]="isWordLoading(word.id)"
+      (click)="replaySelectedWord()">
+
+      <i class="ri-volume-up-line"></i>
+
+      Play Word
+
+    </button>
+
+    @if (
+      isWordPlaying(word.id) ||
+      isWordLoading(word.id)
+    ) {
+
+      <button
+        type="button"
+        class="wbw-btn"
+        (click)="stopWordAudio()">
+
+        <i class="ri-stop-fill"></i>
+
+        Stop
+
+      </button>
+
+    }
+
+  </div>
+
+}
+
+        </section>
+
+      }
+
+      <!-- Ayah Navigation -->
+
+      @if (readingMode() === 'single' && ayahs().length) {
+
+        <div class="navigation">
+
+          <button
+            type="button"
+            class="wbw-btn primary-btn"
+            [disabled]="isFirstAyah()"
+            (click)="previousAyah()">
+
+            ← Previous Ayah
+
+          </button>
+
+          <strong>
+
+            {{ currentIndex() + 1 }}
+            /
+            {{ totalAyahs() }}
+
+          </strong>
+
+          <button
+            type="button"
+            class="wbw-btn primary-btn"
+            [disabled]="isLastAyah()"
+            (click)="nextAyah()">
+
+            Next Ayah →
+
+          </button>
+
+        </div>
+
+        <!-- Progress -->
+
+        <div class="progress-section">
+
+          <div class="progress-label">
+
+            <span>Reading position</span>
+
+            <span>{{ progress() }}%</span>
+
+          </div>
+
+          <div
+            class="progress-track"
+            role="progressbar"
+            aria-label="Reading position"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="progress()">
+
+            <div
+              class="progress-fill"
+              [style.width.%]="progress()">
+
+            </div>
+
+          </div>
+
+        </div>
+
+      }
+
+    }
+
+    <!-- Surah Navigation -->
+
+    <footer class="surah-navigation">
+
+      <button
+        type="button"
+        class="wbw-btn"
+        [disabled]="loading() || surahId() <= 1"
+        (click)="previousSurah()">
+
+        ← Previous Surah
+
+      </button>
+
+      <span>Surah {{ surahId() }} of 114</span>
+
+      <button
+        type="button"
+        class="wbw-btn"
+        [disabled]="loading() || surahId() >= 114"
+        (click)="nextSurah()">
+
+        Next Surah →
+
+      </button>
+
+    </footer>
+
+  </div>
+
+</div>

@@ -1,4 +1,8 @@
 {
+  "styles": [
+  "src/styles.scss",
+  "src/styles/academy-theme.scss"
+],
   "name": "zynix",
   "version": "0.0.0",
   "scripts": {

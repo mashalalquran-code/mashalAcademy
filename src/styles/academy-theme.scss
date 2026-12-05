@@ -1,0 +1,149 @@
+// =====================================
+// MASHAL ACADEMY THEME
+// Connected to Zynix Template
+// =====================================
+
+:root {
+
+  // Primary colors
+
+  --academy-primary:
+    var(--color-primary, #7357f6);
+
+  --academy-primary-hover:
+    color-mix(
+      in srgb,
+      var(--academy-primary),
+      black 12%
+    );
+
+  // Background colors
+
+  --academy-body-bg:
+    var(--color-bodybg, #f3f4f6);
+
+  --academy-surface:
+    var(--color-customwhite, #ffffff);
+
+  --academy-surface-secondary:
+    var(--color-light, #f8fafc);
+
+  --academy-surface-hover: #f1f5f9;
+
+  // Text colors
+
+  --academy-text:
+    var(--color-defaulttextcolor, #1e293b);
+
+  --academy-heading:
+    var(--academy-text);
+
+  --academy-muted:
+    var(--color-textmuted, #64748b);
+
+  // Borders
+
+  --academy-border:
+    var(--color-defaultborder, #e2e8f0);
+
+  --academy-input-border:
+    var(--color-inputborder, #cbd5e1);
+
+  // Input fields
+
+  --academy-input-bg:
+    var(--academy-surface);
+
+  --academy-input-text:
+    var(--academy-text);
+
+  // Success
+
+  --academy-success:
+    var(--color-success, #059669);
+
+  --academy-success-bg: #ecfdf5;
+
+  // Danger
+
+  --academy-danger:
+    var(--color-danger, #b91c1c);
+
+  --academy-danger-bg: #fef2f2;
+
+  --academy-danger-border: #fecaca;
+
+  // Warning
+
+  --academy-warning:
+    var(--color-warning, #d97706);
+
+  --academy-warning-bg: #fffbeb;
+
+  // Shadow
+
+  --academy-shadow:
+    0 5px 20px rgb(0 0 0 / 8%);
+
+  // Border radius
+
+  --academy-radius-sm: 6px;
+  --academy-radius-md: 8px;
+  --academy-radius-lg: 12px;
+
+  color-scheme: light;
+
+}
+
+
+// =====================================
+// DARK MODE
+// =====================================
+
+html.dark {
+
+  color-scheme: dark;
+
+  --academy-surface:
+    var(--color-customwhite, #232226);
+
+  --academy-body-bg:
+    var(--color-bodybg, #191919);
+
+  --academy-surface-secondary:
+    var(--color-light, #2e2d32);
+
+  --academy-surface-hover: #323238;
+
+  --academy-text:
+    var(--color-defaulttextcolor, #d1d5db);
+
+  --academy-heading: #f1f5f9;
+
+  --academy-muted: #9ca3af;
+
+  --academy-border: rgb(255 255 255 / 10%);
+
+  --academy-input-border: rgb(255 255 255 / 15%);
+
+  --academy-primary-hover:
+    color-mix(
+      in srgb,
+      var(--academy-primary),
+      white 12%
+    );
+
+  --academy-success: #34d399;
+  --academy-success-bg: #064e3b;
+
+  --academy-danger: #fca5a5;
+  --academy-danger-bg: #450a0a;
+  --academy-danger-border: #991b1b;
+
+  --academy-warning: #fbbf24;
+  --academy-warning-bg: #451a03;
+
+  --academy-shadow:
+    0 5px 20px rgb(0 0 0 / 25%);
+
+}

@@ -206,11 +206,12 @@ export class NavService implements OnDestroy {
       dirchange: false,
       children: [
         { path: '/dashboards/students', title: 'Dashboard', type: 'link', dirchange: false },
-        {
-          path: '/students/my-courses',
+       {
+          path: '/dashboards/students/my-courses',
           title: 'My Courses',
           type: 'link',
-          dirchange: false
+          dirchange: false,
+          roles: ['student'],
         },
         {
           path: '/students/daily-lessons',
@@ -413,7 +414,97 @@ export class NavService implements OnDestroy {
     'parent',
   ],
 },
+{
+  path: '/academic/quran/reading',
 
+  title: 'Quran Reading',
+
+  type: 'link',
+
+  dirchange: false,
+
+  roles: [
+    'admin',
+    'teacher',
+    'student',
+  ],
+},
+{
+  path: '/academic/quran/word-by-word',
+
+  title: 'Quran Word by Word',
+
+  type: 'link',
+
+  dirchange: false,
+
+  roles: [
+
+    'admin',
+
+    'teacher',
+
+    'student',
+
+  ],
+},
+{
+  title: 'Qaida Learning',
+
+  roles: [
+    'admin',
+    'teacher',
+    'student',
+  ],
+
+  icon: `
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      class="side-menu__icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round">
+
+      <path d="M12 7v14"/>
+
+      <path d="M3 4c4-1 7 0 9 3
+               2-3 5-4 9-3v15
+               c-4-1-7 0-9 2
+               -2-2-5-3-9-2z"/>
+    </svg>
+  `,
+
+  type: 'sub',
+
+  active: false,
+
+  selected: false,
+
+  dirchange: false,
+
+  children: [
+
+    {
+      path: '/academic/qaida/noorani/1',
+
+      title: 'Noorani Qaida',
+
+      type: 'link',
+
+      dirchange: false,
+
+      roles: [
+        'admin',
+        'teacher',
+        'student',
+      ],
+    },
+
+  ],
+},
 {
   path: '/account/security',
 

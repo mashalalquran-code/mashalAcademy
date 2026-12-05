@@ -1,0 +1,70 @@
+
+QAIDA AUDIO VALIDATION
+
+┌─────────┬───────────┬─────────┬───────┬─────────────────┬───────────────────────┬────────────────────────┬──────────────────┬───────────────────┐
+│ (index) │ book      │ chapter │ items │ simpleAvailable │ pronunciationExpected │ pronunciationAvailable │ headingsExpected │ headingsAvailable │
+├─────────┼───────────┼─────────┼───────┼─────────────────┼───────────────────────┼────────────────────────┼──────────────────┼───────────────────┤
+│ 0       │ 'noorani' │ 1       │ 30    │ 30              │ 0                     │ 0                      │ 2                │ 2                 │
+│ 1       │ 'noorani' │ 2       │ 127   │ 127             │ 0                     │ 0                      │ 2                │ 2                 │
+│ 2       │ 'noorani' │ 3       │ 14    │ 14              │ 0                     │ 0                      │ 2                │ 2                 │
+│ 3       │ 'noorani' │ 4       │ 84    │ 84              │ 84                    │ 84                     │ 2                │ 2                 │
+│ 4       │ 'noorani' │ 5       │ 84    │ 84              │ 84                    │ 84                     │ 2                │ 2                 │
+│ 5       │ 'noorani' │ 6       │ 54    │ 54              │ 54                    │ 54                     │ 2                │ 2                 │
+│ 6       │ 'noorani' │ 7       │ 33    │ 33              │ 33                    │ 33                     │ 2                │ 2                 │
+│ 7       │ 'noorani' │ 8       │ 140   │ 140             │ 140                   │ 140                    │ 2                │ 2                 │
+│ 8       │ 'noorani' │ 9       │ 101   │ 99              │ 101                   │ 99                     │ 2                │ 2                 │
+│ 9       │ 'noorani' │ 10      │ 48    │ 48              │ 48                    │ 48                     │ 2                │ 2                 │
+│ 10      │ 'noorani' │ 11      │ 148   │ 148             │ 148                   │ 148                    │ 2                │ 2                 │
+│ 11      │ 'noorani' │ 12      │ 69    │ 69              │ 69                    │ 69                     │ 2                │ 2                 │
+│ 12      │ 'noorani' │ 13      │ 58    │ 56              │ 58                    │ 56                     │ 2                │ 2                 │
+│ 13      │ 'noorani' │ 14      │ 26    │ 23              │ 26                    │ 23                     │ 2                │ 2                 │
+│ 14      │ 'noorani' │ 15      │ 10    │ 10              │ 10                    │ 10                     │ 2                │ 1                 │
+│ 15      │ 'noorani' │ 16      │ 12    │ 11              │ 12                    │ 11                     │ 2                │ 2                 │
+│ 16      │ 'noorani' │ 17      │ 42    │ 35              │ 42                    │ 34                     │ 2                │ 2                 │
+└─────────┴───────────┴─────────┴───────┴─────────────────┴───────────────────────┴────────────────────────┴──────────────────┴───────────────────┘
+Expected Audio Files: 2024
+Missing Files: 32
+Unmapped Audio Files: 0
+Duplicate Hotspot IDs: 0
+Invalid Coordinates: 0
+
+MISSING FILES
+
+┌─────────┬─────────┬──────┬───────────────────────────────┬──────────────────────────────────────────────────────┐
+│ (index) │ type    │ page │ label                         │ file                                                 │
+├─────────┼─────────┼──────┼───────────────────────────────┼──────────────────────────────────────────────────────┤
+│ 0       │ 'Audio' │ 18   │ 'Chapter 9 - Item 100'        │ 'qaida/noorani/audio/assets_audios_ch9_100.mp3'      │
+│ 1       │ 'Audio' │ 18   │ 'Chapter 9 - Item 100'        │ 'qaida/noorani/audio/assets_audios_ch9_100_pron.mp3' │
+│ 2       │ 'Audio' │ 18   │ 'Chapter 9 - Item 101'        │ 'qaida/noorani/audio/assets_audios_ch9_101.mp3'      │
+│ 3       │ 'Audio' │ 18   │ 'Chapter 9 - Item 101'        │ 'qaida/noorani/audio/assets_audios_ch9_101_pron.mp3' │
+│ 4       │ 'Audio' │ 25   │ 'Chapter 13 - Item 57'        │ 'qaida/noorani/audio/assets_audios_ch13_57.mp3'      │
+│ 5       │ 'Audio' │ 25   │ 'Chapter 13 - Item 57'        │ 'qaida/noorani/audio/assets_audios_ch13_57_pron.mp3' │
+│ 6       │ 'Audio' │ 25   │ 'Chapter 13 - Item 58'        │ 'qaida/noorani/audio/assets_audios_ch13_58.mp3'      │
+│ 7       │ 'Audio' │ 25   │ 'Chapter 13 - Item 58'        │ 'qaida/noorani/audio/assets_audios_ch13_58_pron.mp3' │
+│ 8       │ 'Audio' │ 25   │ 'Chapter 14 - Item 24'        │ 'qaida/noorani/audio/assets_audios_ch14_24.mp3'      │
+│ 9       │ 'Audio' │ 25   │ 'Chapter 14 - Item 24'        │ 'qaida/noorani/audio/assets_audios_ch14_24_pron.mp3' │
+│ 10      │ 'Audio' │ 25   │ 'Chapter 14 - Item 25'        │ 'qaida/noorani/audio/assets_audios_ch14_25.mp3'      │
+│ 11      │ 'Audio' │ 25   │ 'Chapter 14 - Item 25'        │ 'qaida/noorani/audio/assets_audios_ch14_25_pron.mp3' │
+│ 12      │ 'Audio' │ 25   │ 'Chapter 14 - Item 26'        │ 'qaida/noorani/audio/assets_audios_ch14_26.mp3'      │
+│ 13      │ 'Audio' │ 25   │ 'Chapter 14 - Item 26'        │ 'qaida/noorani/audio/assets_audios_ch14_26_pron.mp3' │
+│ 14      │ 'Audio' │ 25   │ 'تدريبات على الشدتين في كلمة' │ 'qaida/noorani/audio/assets_audios_ch15_n2.mp3'      │
+│ 15      │ 'Audio' │ 26   │ 'Chapter 16 - Item 12'        │ 'qaida/noorani/audio/assets_audios_ch16_12.mp3'      │
+│ 16      │ 'Audio' │ 26   │ 'Chapter 16 - Item 12'        │ 'qaida/noorani/audio/assets_audios_ch16_12_pron.mp3' │
+│ 17      │ 'Audio' │ 28   │ 'Chapter 17 - Item 35'        │ 'qaida/noorani/audio/assets_audios_ch17_35_pron.mp3' │
+│ 18      │ 'Audio' │ 28   │ 'Chapter 17 - Item 36'        │ 'qaida/noorani/audio/assets_audios_ch17_36.mp3'      │
+│ 19      │ 'Audio' │ 28   │ 'Chapter 17 - Item 36'        │ 'qaida/noorani/audio/assets_audios_ch17_36_pron.mp3' │
+│ 20      │ 'Audio' │ 28   │ 'Chapter 17 - Item 37'        │ 'qaida/noorani/audio/assets_audios_ch17_37.mp3'      │
+│ 21      │ 'Audio' │ 28   │ 'Chapter 17 - Item 37'        │ 'qaida/noorani/audio/assets_audios_ch17_37_pron.mp3' │
+│ 22      │ 'Audio' │ 28   │ 'Chapter 17 - Item 38'        │ 'qaida/noorani/audio/assets_audios_ch17_38.mp3'      │
+│ 23      │ 'Audio' │ 28   │ 'Chapter 17 - Item 38'        │ 'qaida/noorani/audio/assets_audios_ch17_38_pron.mp3' │
+│ 24      │ 'Audio' │ 28   │ 'Chapter 17 - Item 39'        │ 'qaida/noorani/audio/assets_audios_ch17_39.mp3'      │
+│ 25      │ 'Audio' │ 28   │ 'Chapter 17 - Item 39'        │ 'qaida/noorani/audio/assets_audios_ch17_39_pron.mp3' │
+│ 26      │ 'Audio' │ 28   │ 'Chapter 17 - Item 40'        │ 'qaida/noorani/audio/assets_audios_ch17_40.mp3'      │
+│ 27      │ 'Audio' │ 28   │ 'Chapter 17 - Item 40'        │ 'qaida/noorani/audio/assets_audios_ch17_40_pron.mp3' │
+│ 28      │ 'Audio' │ 28   │ 'Chapter 17 - Item 41'        │ 'qaida/noorani/audio/assets_audios_ch17_41.mp3'      │
+│ 29      │ 'Audio' │ 28   │ 'Chapter 17 - Item 41'        │ 'qaida/noorani/audio/assets_audios_ch17_41_pron.mp3' │
+│ 30      │ 'Audio' │ 28   │ 'Chapter 17 - Item 42'        │ 'qaida/noorani/audio/assets_audios_ch17_42.mp3'      │
+│ 31      │ 'Audio' │ 28   │ 'Chapter 17 - Item 42'        │ 'qaida/noorani/audio/assets_audios_ch17_42_pron.mp3' │
+└─────────┴─────────┴──────┴───────────────────────────────┴──────────────────────────────────────────────────────┘
+
+File validation does not verify the actual spoken content.

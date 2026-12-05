@@ -1,0 +1,71 @@
+<div
+  class="glyph-container"
+  [attr.aria-busy]="loading()">
+
+  @if (glyphReady()) {
+
+    <!-- Madani Glyph Rendering -->
+
+    <div
+      class="glyph-text"
+      dir="rtl"
+      lang="ar"
+      [style.font-size.px]="fontSize()"
+      role="img"
+      [attr.aria-label]="ayah().text">
+
+      @for (
+        chunk of ayah().chunks;
+        track chunk.chunk
+      ) {
+        <span
+          aria-hidden="true"
+          [style.font-family]="chunk.family">{{ chunk.text }}</span>
+      }
+
+    </div>
+
+  } @else {
+
+    <!-- Unicode Fallback -->
+
+    <div
+      class="unicode-text"
+      dir="rtl"
+      lang="ar"
+      [style.font-size.px]="fontSize()">
+
+      {{ ayah().text }}
+
+    </div>
+
+  }
+
+  <!-- Font Loading Status -->
+
+  @if (loading()) {
+
+    <div
+      class="font-status"
+      role="status">
+
+      <span class="font-spinner"></span>
+
+      Loading Madani font...
+
+    </div>
+
+  } @else if (!glyphReady()) {
+
+    <div
+      class="font-status font-warning"
+      role="status">
+
+      Madani font unavailable.
+      Showing standard Arabic text.
+
+    </div>
+
+  }
+
+</div>

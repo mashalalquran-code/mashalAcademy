@@ -1,0 +1,336 @@
+<div class="qaida-reader">
+  <header class="qaida-header">
+    <h2>Qaida Learning</h2>
+    <p>
+      Choose an audio mode, then click a chapter heading, letter, word or
+      phrase.
+    </p>
+  </header>
+
+  <div class="qaida-selection">
+    <div class="qaida-field">
+      <label for="qaida-book">Select Qaida</label>
+      <select id="qaida-book" [value]="bookId()" (change)="selectBook($event)">
+        @for (item of books; track item.id) {
+        <option [value]="item.id">{{ item.title }}</option>
+        }
+      </select>
+    </div>
+    <div class="qaida-field">
+      <label for="qaida-lesson">Select Page</label>
+      <select
+        id="qaida-lesson"
+        [value]="lessonId()"
+        (change)="selectLesson($event)"
+      >
+        @for (item of lessons(); track item.id) {
+        <option [value]="item.id">
+          Page {{ item.pageNumber }} — {{ item.title }}
+        </option>
+        }
+      </select>
+    </div>
+    <div class="qaida-field">
+      <label for="qaida-chapter">Jump to Chapter</label>
+      <select id="qaida-chapter" (change)="selectChapter($event)">
+        <option value="">Choose a chapter</option>
+        @for (item of chapterStarts(); track item.chapter) {
+        <option [value]="item.chapter">
+          {{ item.chapter }} — {{ item.label }}
+        </option>
+        }
+      </select>
+    </div>
+  </div>
+
+  <ng-template #pageNavigation>
+    <div class="lesson-navigation">
+      <button
+        type="button"
+        class="qaida-btn"
+        [disabled]="isFirstLesson()"
+        (click)="previousLesson()"
+      >
+        <i class="ri-arrow-left-s-line" aria-hidden="true"></i> Previous Page
+      </button>
+      <div class="lesson-page-number">
+        <strong>{{ currentLessonIndex() + 1 }} / {{ totalLessons() }}</strong>
+        <span>Pages</span>
+      </div>
+      <button
+        type="button"
+        class="qaida-btn"
+        [disabled]="isLastLesson()"
+        (click)="nextLesson()"
+      >
+        Next Page <i class="ri-arrow-right-s-line" aria-hidden="true"></i>
+      </button>
+    </div>
+  </ng-template>
+
+  @if (lesson(); as page) {
+  <div class="lesson-heading">
+    <span
+      >Book page {{ page.pageNumber }} · Chapter {{ pageChapters().join(' / ')
+      }}</span
+    >
+    <h3 lang="ar" dir="rtl">{{ page.title }}</h3>
+    <span>{{ page.hotspots.length }} audio items</span>
+  </div>
+  <div
+    class="lesson-progress"
+    role="progressbar"
+    aria-label="Page position"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    [attr.aria-valuenow]="lessonProgress()"
+  >
+    <div class="lesson-progress-fill" [style.width.%]="lessonProgress()"></div>
+  </div>
+
+  <div class="audio-mode-panel">
+    <div class="audio-mode-buttons" role="group" aria-label="Audio mode">
+      <button
+        type="button"
+        class="qaida-btn"
+        [class.primary-btn]="audioMode() === 'simple'"
+        [attr.aria-pressed]="audioMode() === 'simple'"
+        (click)="setAudioMode('simple')"
+      >
+        <i class="ri-volume-up-line" aria-hidden="true"></i> Simple
+      </button>
+      <button
+        type="button"
+        class="qaida-btn"
+        [class.primary-btn]="audioMode() === 'pronunciation'"
+        [attr.aria-pressed]="audioMode() === 'pronunciation'"
+        [disabled]="!hasPronunciation()"
+        (click)="setAudioMode('pronunciation')"
+      >
+        <i class="ri-speak-line" aria-hidden="true"></i> Pronunciation
+      </button>
+    </div>
+    <p>
+      Chapter headings always use their original recordings. Pronunciation is
+      mapped for chapter 4 onward.
+    </p>
+    <p>
+      {{ availableAudioCount() }} mapped as available · {{
+      unavailableAudioCount() }} known unavailable
+    </p>
+  </div>
+
+  @if (needsReview() && debugHotspots()) {
+  <div class="mapping-notice" role="note">
+    Preview mapping: verify the word and phrase boundaries and recording order
+    before assigning this page to students.
+  </div>
+  }
+
+  <div class="audio-controls">
+    <button
+      type="button"
+      class="qaida-btn primary-btn"
+      [disabled]="!imageReady() || !hotspots().length"
+      (click)="playLesson()"
+    >
+      <i class="ri-play-fill" aria-hidden="true"></i> Play Full Page
+    </button>
+    <button
+      type="button"
+      class="qaida-btn"
+      [disabled]="!imageReady() || isFirstItem()"
+      (click)="previous()"
+    >
+      <i class="ri-skip-back-fill" aria-hidden="true"></i> Previous Item
+    </button>
+    <button
+      type="button"
+      class="qaida-btn"
+      [disabled]="!imageReady() || !activeItem()"
+      (click)="replay()"
+    >
+      <i class="ri-refresh-line" aria-hidden="true"></i> Replay
+    </button>
+    <button
+      type="button"
+      class="qaida-btn stop-btn"
+      [disabled]="!playing() && !loading() && !autoNext()"
+      (click)="stop()"
+    >
+      <i class="ri-stop-fill" aria-hidden="true"></i> Stop
+    </button>
+    <button
+      type="button"
+      class="qaida-btn"
+      [disabled]="!imageReady() || isLastItem()"
+      (click)="next()"
+    >
+      Next Item <i class="ri-skip-forward-fill" aria-hidden="true"></i>
+    </button>
+  </div>
+
+  <div class="audio-settings">
+    <div class="qaida-field">
+      <label for="qaida-speed">Playback Speed</label>
+      <select id="qaida-speed" [value]="speed()" (change)="changeSpeed($event)">
+        @for (value of [0.5, 0.75, 1, 1.25, 1.5]; track value) {
+        <option [value]="value">
+          {{ value === 1 ? 'Normal' : value + 'x' }}
+        </option>
+        }
+      </select>
+    </div>
+    <div class="qaida-field">
+      <label for="qaida-repeat">Repeat Item</label>
+      <select
+        id="qaida-repeat"
+        [value]="repeatCount()"
+        (change)="changeRepeat($event)"
+      >
+        @for (value of [1, 2, 3, 5, 10]; track value) {
+        <option [value]="value">
+          {{ value }} {{ value === 1 ? 'Time' : 'Times' }}
+        </option>
+        }
+      </select>
+    </div>
+    <label class="auto-next"
+      ><input
+        type="checkbox"
+        [checked]="autoNext()"
+        (change)="toggleAutoNext($event)"
+      />
+      Auto Next</label
+    >
+    <label class="auto-next"
+      ><input
+        type="checkbox"
+        [checked]="debugHotspots()"
+        (change)="debugHotspots.set(!debugHotspots())"
+      />
+      Show Audio Areas</label
+    >
+  </div>
+
+  @if (activeItem(); as item) {
+  <div class="current-letter" aria-live="polite">
+    <span>Selected Item:</span>
+    <strong dir="auto">{{ item.label }}</strong>
+    <span class="item-counter"
+      >{{ activeIndex() + 1 }} / {{ hotspots().length }}</span
+    >
+    <span class="item-counter">{{ activeAudioMode() }}</span>
+    @if (!isAudioAvailable(item)) { <span>Audio unavailable</span> } @else if
+    (loading()) {
+    <span class="audio-loading-status"
+      ><span class="qaida-spinner"></span> Loading audio...</span
+    >
+    } @else if (playing()) {
+    <span class="playing-status">Playing...</span>
+    @if (item.kind === 'item') {
+    <span>Repeat {{ completed() + 1 }} / {{ repeatCount() }}</span> } } @else if
+    (completed() > 0) { <span class="playing-status">Completed</span> }
+  </div>
+  <div
+    class="lesson-progress"
+    role="progressbar"
+    aria-label="Audio item position"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    [attr.aria-valuenow]="itemProgress()"
+  >
+    <div class="item-progress-fill" [style.width.%]="itemProgress()"></div>
+  </div>
+  } @if (error()) {
+  <div class="qaida-error" role="alert">
+    <p>{{ error() }}</p>
+    @if (activeItem(); as item) { @if (isAudioAvailable(item)) {
+    <button type="button" class="qaida-btn" (click)="retry()">Retry</button> } }
+    @if (canUseSimpleAudio()) {
+    <button type="button" class="qaida-btn" (click)="useSimpleAndRetry()">
+      Use Simple Audio
+    </button>
+    }
+  </div>
+  } @if (imageError()) {
+  <div class="qaida-error" role="alert">
+    Unable to load page image.
+    <p>{{ page.image }}</p>
+    <button type="button" class="qaida-btn" (click)="retryImage()">
+      Retry Image
+    </button>
+  </div>
+  }
+  <ng-container [ngTemplateOutlet]="pageNavigation"></ng-container>
+
+  <div class="qaida-page-container">
+    <!-- Key the actual image element by URL so old load/error events cannot replace the new page. -->
+    @for (source of [imageSource()]; track source) {
+    <div
+      class="page"
+      [class.image-failed]="imageError()"
+      [class.debug-hotspots]="debugHotspots()"
+    >
+      <img
+        class="qaida-image"
+        [src]="source"
+        [width]="page.imageWidth"
+        [height]="page.imageHeight"
+        [alt]="(book()?.title ?? 'Qaida') + ' - page ' + page.pageNumber"
+        draggable="false"
+        (load)="onImageLoad($event)"
+        (error)="onImageError($event)"
+      />
+      @if (!imageReady() && !imageError()) {
+      <div class="image-loading-overlay">
+        <span class="qaida-spinner"></span> Loading page...
+      </div>
+      } @if (imageReady() && !imageError()) { @for (item of page.hotspots; track
+      item.id; let i = $index) { @for (region of regionsFor(item); track $index)
+      {
+      <button
+        type="button"
+        class="hotspot"
+        [class.audio-unavailable]="!isAudioAvailable(item)"
+        [class.chapter-hotspot]="item.kind === 'chapter-number' || item.kind === 'chapter-title'"
+        [style.left.%]="region.left"
+        [style.top.%]="region.top"
+        [style.width.%]="region.width"
+        [style.height.%]="region.height"
+        [class.selected]="activeIndex() === i"
+        [class.playing]="activeIndex() === i && playing()"
+        [class.loading]="activeIndex() === i && loading()"
+        [attr.data-hotspot-id]="item.id"
+        [attr.data-audio]="item.audio"
+        [attr.aria-label]="item.label"
+        [attr.title]="debugHotspots() ? item.label : null"
+        [attr.aria-pressed]="activeIndex() === i && (playing() || loading())"
+        [attr.aria-busy]="activeIndex() === i && loading()"
+        (click)="toggle(i)"
+      >
+        @if (debugHotspots()) {
+        <span class="debug-label"
+          >{{ item.chapter ?? '' }}{{ item.audioNumber ? ':' + item.audioNumber
+          : item.kind === 'chapter-number' ? ':n1' : item.kind ===
+          'chapter-title' ? ':n2' : 'B' }}</span
+        >
+        }
+      </button>
+      } } }
+    </div>
+    }
+  </div>
+  <ng-container [ngTemplateOutlet]="pageNavigation"></ng-container>
+  <footer class="qaida-footer">
+    <span>{{ book()?.title }}</span><span>Book page {{ page.pageNumber }}</span>
+  </footer>
+  } @else {
+  <div class="qaida-error" role="alert">
+    Page not available.
+    <button type="button" class="qaida-btn" (click)="home()">
+      Return to Noorani Qaida
+    </button>
+  </div>
+  }
+</div>

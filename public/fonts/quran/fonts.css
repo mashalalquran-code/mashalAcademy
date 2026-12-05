@@ -1,0 +1,68 @@
+/* Uthmani Hafs V20 */
+
+@font-face {
+  font-family: 'HafsV20';
+  src: url('./font/uthmanic_hafs_v20.ttf')
+    format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Uthmani Hafs V22 */
+
+@font-face {
+  font-family: 'HafsV22';
+  src: url('./font/uthmanic_hafs_v22.ttf')
+    format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Uthman Taha Normal */
+
+@font-face {
+  font-family: 'UthmanTaha';
+  src: url('./font/UthmanTN1 Ver10.ttf')
+    format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Uthman Taha Bold */
+
+@font-face {
+  font-family: 'UthmanTahaBold';
+  src: url('./font/UthmanTN1B Ver10.ttf')
+    format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Default Unicode fallback */
+
+@font-face {
+  font-family: 'QuranUnicode';
+  src: url('./font/uthmanic_hafs_v22.ttf')
+    format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+
+  font-family: 'AcademyPashto';
+
+  src: url('../agt-balkh.otf')
+    format('opentype');
+
+  font-weight: 400;
+
+  font-style: normal;
+
+  font-display: swap;
+
+}

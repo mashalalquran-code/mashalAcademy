@@ -1,0 +1,377 @@
+<div class="settings-container">
+
+  <!-- Settings Toggle -->
+
+  <button
+    type="button"
+    class="settings-toggle"
+    [attr.aria-expanded]="isOpen()"
+    (click)="toggleSettings()">
+
+    <span>⚙ Reading Settings</span>
+
+    <span>
+
+      {{ isOpen() ? '−' : '+' }}
+
+    </span>
+
+  </button>
+
+
+  @if (isOpen()) {
+
+    <div class="settings-panel">
+
+      <div class="settings-header">
+
+        <h3>Customize Reading</h3>
+
+        <p>
+          Adjust your Quran reading experience.
+        </p>
+
+      </div>
+
+
+      <div class="settings-grid">
+
+        <!-- Font Family -->
+
+        <div class="settings-field">
+
+          <label for="quran-font">
+
+            Font Family
+
+          </label>
+
+          <select
+            id="quran-font"
+            [value]="settings().fontStyle"
+            (change)="setFont($event)">
+
+            @for (font of fonts; track font.value) {
+
+              <option [value]="font.value">
+
+                {{ font.label }}
+
+              </option>
+
+            }
+
+          </select>
+
+        </div>
+
+
+        <!-- Font Weight -->
+
+        <div class="settings-field">
+
+          <label for="quran-weight">
+
+            Font Weight
+
+          </label>
+
+          <select
+            id="quran-weight"
+            [value]="service.effectiveFontWeight()"
+            [disabled]="isGlyph() ||
+              settings().fontStyle === 'uthman-taha-bold'"
+            (change)="setFontWeight($event)">
+
+            <option value="normal">
+              Normal
+            </option>
+
+            <option value="bold">
+              Bold
+            </option>
+
+          </select>
+
+        </div>
+
+
+        <!-- Font Size -->
+
+        <div class="settings-field">
+
+          <div class="range-heading">
+
+            <label for="quran-size">
+
+              Font Size
+
+            </label>
+
+            <span>
+
+              {{ settings().fontSize }}px
+
+            </span>
+
+          </div>
+
+          <input
+            id="quran-size"
+            type="range"
+            min="20"
+            max="100"
+            step="2"
+            [value]="settings().fontSize"
+            (input)="setFontSize($event)">
+
+        </div>
+
+
+        <!-- Line Height -->
+
+        <div class="settings-field">
+
+          <div class="range-heading">
+
+            <label for="quran-line-height">
+
+              Line Height
+
+            </label>
+
+            <span>
+
+              {{ settings().lineHeight }}
+
+            </span>
+
+          </div>
+
+          <input
+            id="quran-line-height"
+            type="range"
+            min="1.5"
+            max="3.5"
+            step="0.1"
+            [value]="settings().lineHeight"
+            (input)="setLineHeight($event)">
+
+        </div>
+
+
+        <!-- Word Spacing -->
+
+        <div class="settings-field">
+
+          <div class="range-heading">
+
+            <label for="quran-spacing">
+
+              Word Spacing
+
+            </label>
+
+            <span>
+
+              {{ service.effectiveWordSpacing() }}px
+
+            </span>
+
+          </div>
+
+          <input
+            id="quran-spacing"
+            type="range"
+            min="0"
+            max="12"
+            step="1"
+            [disabled]="isGlyph()"
+            [value]="service.effectiveWordSpacing()"
+            (input)="setWordSpacing($event)">
+
+          @if (isGlyph()) {
+
+            <small>
+              Disabled for Madani script.
+            </small>
+
+          }
+
+        </div>
+
+
+        <!-- Text Color -->
+
+        <div class="settings-field">
+
+          <label for="quran-text-color">
+
+            Text Color
+
+          </label>
+
+          <div class="color-control">
+
+            <input
+              id="quran-text-color"
+              type="color"
+              [value]="settings().textColor"
+              (input)="setTextColor($event)">
+
+            <span>
+
+              {{ settings().textColor }}
+
+            </span>
+
+          </div>
+
+        </div>
+
+
+        <!-- Background Color -->
+
+        <div class="settings-field">
+
+          <label for="quran-background">
+
+            Reading Background
+
+          </label>
+
+          <div class="color-control">
+
+            <input
+              id="quran-background"
+              type="color"
+              [value]="settings().backgroundColor"
+              (input)="setBackgroundColor($event)">
+
+            <span>
+
+              {{ settings().backgroundColor }}
+
+            </span>
+
+          </div>
+
+        </div>
+
+
+        <!-- Alignment -->
+
+        <div class="settings-field">
+
+          <label>Text Alignment</label>
+
+          <div class="settings-buttons">
+
+            <button
+              type="button"
+              [class.selected]="
+                settings().alignment === 'right'"
+              (click)="setAlignment('right')">
+
+              Right
+
+            </button>
+
+            <button
+              type="button"
+              [class.selected]="
+                settings().alignment === 'center'"
+              (click)="setAlignment('center')">
+
+              Center
+
+            </button>
+
+            <button
+              type="button"
+              [class.selected]="
+                settings().alignment === 'left'"
+              (click)="setAlignment('left')">
+
+              Left
+
+            </button>
+
+          </div>
+
+        </div>
+
+      </div>
+
+
+      <!-- Reading Themes -->
+
+      <div class="theme-section">
+
+        <label>Reading Theme</label>
+
+        <div class="theme-grid">
+
+          <button
+            type="button"
+            class="theme-card light-theme"
+            [class.selected]="
+              settings().theme === 'light'"
+            (click)="setTheme('light')">
+
+            <strong>Light</strong>
+
+          </button>
+
+          <button
+            type="button"
+            class="theme-card dark-theme"
+            [class.selected]="
+              settings().theme === 'dark'"
+            (click)="setTheme('dark')">
+
+            <strong>Dark</strong>
+
+          </button>
+
+          <button
+            type="button"
+            class="theme-card sepia-theme"
+            [class.selected]="
+              settings().theme === 'sepia'"
+            (click)="setTheme('sepia')">
+
+            <strong>Sepia</strong>
+
+          </button>
+
+        </div>
+
+      </div>
+
+
+      <!-- Footer -->
+
+      <div class="settings-footer">
+
+        <small>
+          Preferences are saved automatically
+          when browser storage is available.
+        </small>
+
+        <button
+          type="button"
+          class="reset-button"
+          (click)="resetSettings()">
+
+          Reset to Default
+
+        </button>
+
+      </div>
+
+    </div>
+
+  }
+
+</div>
