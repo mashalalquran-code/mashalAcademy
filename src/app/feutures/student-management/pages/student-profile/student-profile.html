@@ -17,68 +17,20 @@
     </div>
 
     <div class="header-actions">
-
-      <a
-        routerLink="/student-management/list"
-        class="secondary-button">
-
-        <i class="ri-arrow-left-line"></i>
-
-        Back to Students
-
-      </a>
-@if (canEdit()) {
-
-  @if (student(); as s) {
-
-    <a
-      [routerLink]="[
-        '/student-management/edit',
-        s.userId
-      ]"
-      class="primary-button">
-
-      <i class="ri-edit-line"></i>
-
-      Edit Student
-
-    </a>
-<!-- STUDENT LIFECYCLE ACTIONS -->
-
-@if (student(); as s) {
-
-  <app-student-lifecycle
-
-    [student]="s"
-
-    (statusChanged)="refresh()">
-
-  </app-student-lifecycle>
-
-}
-  }
-
-}
-      @if (canRead()) {
-
-        <button
-          type="button"
-          class="secondary-button"
-          [disabled]="loading()"
-          (click)="refresh()">
-
-          <i class="ri-refresh-line"></i>
-
-          Refresh
-
-        </button>
-
+      <a routerLink="/student-management/list" class="secondary-button"><i class="ri-arrow-left-line"></i> Back to Students</a>
+      @if (canEdit()) {
+        @if (student(); as s) {
+          <a [routerLink]="['/student-management/edit', s.userId]" class="primary-button"><i class="ri-edit-line"></i> Edit Student</a>
+        }
       }
-
+      @if (student(); as s) {
+        <app-student-lifecycle [student]="s" (statusChanged)="onStatusChanged()"></app-student-lifecycle>
+      }
+      @if (canRead()) {
+        <button type="button" class="secondary-button" [disabled]="loading()" (click)="refresh()"><i class="ri-refresh-line"></i> Refresh</button>
+      }
     </div>
-
   </div>
-
 
   @if (!permissionService.ready()) {
 
@@ -522,52 +474,8 @@
       </section>
 
 
-      <!-- INVITATION STATUS -->
-
-      <section class="profile-card">
-
-        <h3>
-
-          <i class="ri-mail-send-line"></i>
-
-          Account Invitation
-
-        </h3>
-
-        <dl class="details-grid">
-
-          <div>
-            <dt>Invitation Status</dt>
-            <dd>
-
-              <span
-                class="status-badge"
-                [attr.data-status]="s.invitationStatus">
-
-                {{ s.invitationStatus | titlecase }}
-
-              </span>
-
-            </dd>
-          </div>
-
-          <div>
-            <dt>Expires At</dt>
-            <dd>
-
-              {{
-                s.invitationExpiresAt
-                  ? (s.invitationExpiresAt | date:'medium')
-                  : '—'
-              }}
-
-            </dd>
-          </div>
-
-        </dl>
-
-      </section>
-
+      <!-- ACCOUNT INVITATION -->
+      <app-student-invitation [student]="s" (profileChanged)="onStatusChanged()"></app-student-invitation>
 
       <!-- REGISTRATION HISTORY -->
 

@@ -2,6 +2,8 @@
 
   <div class="lifecycle-actions">
 
+    <!-- SUSPEND -->
+
     @if (canSuspend()) {
 
       <button
@@ -11,11 +13,15 @@
         (click)="openDialog('suspend')">
 
         <i class="ri-pause-circle-line"></i>
+
         Suspend
 
       </button>
 
     }
+
+
+    <!-- REACTIVATE -->
 
     @if (canReactivate()) {
 
@@ -26,11 +32,15 @@
         (click)="openDialog('reactivate')">
 
         <i class="ri-play-circle-line"></i>
+
         Reactivate
 
       </button>
 
     }
+
+
+    <!-- ARCHIVE -->
 
     @if (canArchive()) {
 
@@ -41,7 +51,27 @@
         (click)="openDialog('archive')">
 
         <i class="ri-archive-line"></i>
+
         Archive
+
+      </button>
+
+    }
+
+
+    <!-- RESTORE -->
+
+    @if (canRestore()) {
+
+      <button
+        type="button"
+        class="lifecycle-button restore-button"
+        [disabled]="submitting() || requiresReload()"
+        (click)="openDialog('restore')">
+
+        <i class="ri-restart-line"></i>
+
+        Restore
 
       </button>
 
@@ -51,11 +81,13 @@
 
 }
 
+
 @if (requiresReload() && !selectedAction()) {
 
   <button
     type="button"
     class="lifecycle-button secondary-button"
+    [disabled]="submitting()"
     (click)="reloadStudent()">
 
     Reload Student
@@ -65,7 +97,9 @@
 }
 
 
+<!-- ================================= -->
 <!-- CONFIRMATION DIALOG -->
+<!-- ================================= -->
 
 <dialog
   #lifecycleDialog
@@ -80,14 +114,19 @@
       <div>
 
         <h3 id="lifecycle-title">
+
           {{ config.title }}
+
         </h3>
 
         <p>
+
           Confirm student account operation.
+
         </p>
 
       </div>
+
 
       <button
         type="button"
@@ -111,17 +150,21 @@
 
       <div class="dialog-body">
 
+
         <!-- STUDENT INFORMATION -->
 
         <div class="student-information">
 
           <span>Student Name</span>
+
           <strong>{{ studentName() }}</strong>
 
           <span>Student Code</span>
+
           <strong>{{ student().studentCode }}</strong>
 
           <span>Current Status</span>
+
           <strong>{{ student().statusName }}</strong>
 
         </div>
@@ -140,19 +183,79 @@
         </div>
 
 
+        <!-- ARCHIVE NOTICE -->
+
         @if (selectedAction() === 'archive') {
 
           <div class="archive-notice">
 
-            Archived accounts cannot be reactivated
-            using the normal Reactivate operation.
+            Archived students cannot sign in.
+            A separate Restore operation is required
+            before the account can be reactivated.
 
           </div>
 
         }
 
 
-        <!-- REASON FIELD -->
+        <!-- RESTORE NOTICE -->
+
+        @if (selectedAction() === 'restore') {
+
+          <div class="restore-notice">
+
+            <strong>
+
+              <i class="ri-shield-check-line"></i>
+
+              Restoration Security
+
+            </strong>
+
+            <ul>
+
+              <li>
+
+                Previously activated students
+                will return to suspended status.
+
+              </li>
+
+              <li>
+
+                Students who have not completed
+                activation will return to pending status.
+
+              </li>
+
+              <li>
+
+                Login will remain disabled.
+
+              </li>
+
+              <li>
+
+                Previous sessions and invitations
+                will remain revoked.
+
+              </li>
+
+              <li>
+
+                Academic records and account
+                history will be preserved.
+
+              </li>
+
+            </ul>
+
+          </div>
+
+        }
+
+
+        <!-- REASON -->
 
         <div class="reason-field">
 
@@ -163,6 +266,7 @@
             <span class="required">*</span>
 
           </label>
+
 
           <textarea
             id="lifecycle-reason"
@@ -180,14 +284,19 @@
             ">
           </textarea>
 
+
           <div class="field-footer">
 
             <small>
+
               Minimum 5 characters.
+
             </small>
 
             <small>
+
               {{ reason.value.length }}/500
+
             </small>
 
           </div>
@@ -253,11 +362,15 @@
             [class.danger-button]="
               selectedAction() === 'archive'
             "
+            [class.restore-button]="
+              selectedAction() === 'restore'
+            "
             [disabled]="submitting()">
 
             @if (submitting()) {
 
               <span class="loading-spinner"></span>
+
               Processing...
 
             } @else {

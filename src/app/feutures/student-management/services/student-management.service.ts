@@ -306,4 +306,28 @@ archiveStudent(
 
 }
 
+// =====================================
+// RESTORE ARCHIVED STUDENT
+// =====================================
+
+restoreStudent(
+
+  studentId: string,
+
+  reason: string,
+
+): Observable<StudentLifecycleResponse> {
+
+  return this.changeStudentStatus(
+
+    studentId,
+
+    'restore',
+
+    { reason },
+
+  );
+
+}
+
 }

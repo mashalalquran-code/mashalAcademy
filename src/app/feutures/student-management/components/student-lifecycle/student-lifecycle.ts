@@ -60,12 +60,11 @@ const ACTION_CONFIG = {
     buttonText: 'Suspend Account',
 
     description:
-
       'The student will no longer be able to sign in. Existing sessions and unused invitations will be revoked.',
 
     permission: PERMISSIONS.STUDENTS.SUSPEND,
 
-    targetStatus: 'suspended',
+    targetStatuses: ['suspended'],
 
     allowedStatuses: ['active'],
 
@@ -78,12 +77,11 @@ const ACTION_CONFIG = {
     buttonText: 'Reactivate Account',
 
     description:
-
       'The student will be able to sign in again using the existing password. Previous sessions will remain revoked.',
 
     permission: PERMISSIONS.STUDENTS.ACTIVATE,
 
-    targetStatus: 'active',
+    targetStatuses: ['active'],
 
     allowedStatuses: ['suspended'],
 
@@ -96,12 +94,11 @@ const ACTION_CONFIG = {
     buttonText: 'Archive Account',
 
     description:
-
       'The student account will be disabled and archived. All existing sessions and unused invitations will be revoked. Historical records will be preserved.',
 
     permission: PERMISSIONS.STUDENTS.ARCHIVE,
 
-    targetStatus: 'archived',
+    targetStatuses: ['archived'],
 
     allowedStatuses: [
 
@@ -119,11 +116,34 @@ const ACTION_CONFIG = {
 
   },
 
+  restore: {
+
+    title: 'Restore Student',
+
+    buttonText: 'Restore Account',
+
+    description:
+      'The archived student will be restored to suspended or pending status. Login will remain disabled until the required activation process is completed.',
+
+    permission: PERMISSIONS.STUDENTS.RESTORE,
+
+    targetStatuses: [
+
+      'pending',
+
+      'suspended',
+
+    ],
+
+    allowedStatuses: ['archived'],
+
+  },
+
 } as const;
 
 
 // =====================================
-// COMPONENT
+// STUDENT LIFECYCLE COMPONENT
 // =====================================
 
 @Component({
@@ -208,9 +228,11 @@ export class StudentLifecycle {
   private requestSubscription:
     Subscription | null = null;
 
+  private destroyed = false;
+
 
   // =====================================
-  // FORM
+  // FORM VALIDATION
   // =====================================
 
   readonly reason = new FormControl('', {
@@ -287,6 +309,12 @@ export class StudentLifecycle {
 
   );
 
+  readonly canRestore = computed(() =>
+
+    this.canPerform('restore'),
+
+  );
+
 
   readonly hasActions = computed(() =>
 
@@ -294,13 +322,15 @@ export class StudentLifecycle {
 
     this.canReactivate() ||
 
-    this.canArchive(),
+    this.canArchive() ||
+
+    this.canRestore(),
 
   );
 
 
   // =====================================
-  // SELECTED ACTION CONFIG
+  // SELECTED ACTION CONFIGURATION
   // =====================================
 
   readonly actionConfig = computed(() => {
@@ -316,6 +346,10 @@ export class StudentLifecycle {
 
   });
 
+
+  // =====================================
+  // STUDENT NAME
+  // =====================================
 
   readonly studentName = computed(() => {
 
@@ -338,29 +372,68 @@ export class StudentLifecycle {
 
 
   // =====================================
+  // SECURITY CONTEXT
+  // =====================================
+
+  private readonly securityContext = computed(() => {
+
+    const student =
+      this.student();
+
+    return JSON.stringify([
+
+      this.identity(),
+
+      student.userId,
+
+      student.status,
+
+      this.permissions.ready(),
+
+      [...this.permissions.permissionCodes()].sort(),
+
+      this.canSuspend(),
+
+      this.canReactivate(),
+
+      this.canArchive(),
+
+      this.canRestore(),
+
+    ]);
+
+  });
+
+
+  // =====================================
   // COMPONENT INITIALIZATION
   // =====================================
 
   constructor() {
 
-    // Clear the dialog when the student,
-    // session or permissions change.
+    let previousContext: string | null = null;
 
     effect(() => {
 
-      const identity =
-        this.identity();
+      const currentContext =
+        this.securityContext();
 
-      const studentId =
-        this.student().userId;
+      if (currentContext === previousContext) {
 
-      const status =
-        this.student().status;
+        return;
 
-      const granted =
-        this.permissions.permissionCodes();
+      }
+
+      previousContext = currentContext;
+
 
       untracked(() => {
+
+        const wasSubmitting =
+          this.submitting();
+
+        const needsReload =
+          this.requiresReload();
 
         this.requestSubscription?.unsubscribe();
 
@@ -368,9 +441,16 @@ export class StudentLifecycle {
 
         this.submitting.set(false);
 
-        this.requiresReload.set(false);
-
         this.resetDialog();
+
+        // Require a fresh profile if an operation
+        // was interrupted by a context change.
+
+        this.requiresReload.set(
+
+          wasSubmitting || needsReload,
+
+        );
 
       });
 
@@ -379,7 +459,11 @@ export class StudentLifecycle {
 
     this.destroyRef.onDestroy(() => {
 
+      this.destroyed = true;
+
       this.requestSubscription?.unsubscribe();
+
+      this.requestSubscription = null;
 
     });
 
@@ -402,8 +486,9 @@ export class StudentLifecycle {
     const config =
       ACTION_CONFIG[action];
 
-    const statuses:
+    const allowedStatuses:
       readonly string[] = config.allowedStatuses;
+
 
     if (
 
@@ -438,14 +523,16 @@ export class StudentLifecycle {
     }
 
 
-    if (!statuses.includes(student.status)) {
+    if (!allowedStatuses.includes(student.status)) {
 
       return false;
 
     }
 
 
-    // Reactivation requires verified identity.
+    // ===================================
+    // REACTIVATION SECURITY
+    // ===================================
 
     if (
 
@@ -458,6 +545,7 @@ export class StudentLifecycle {
       return false;
 
     }
+
 
     if (
 
@@ -472,6 +560,7 @@ export class StudentLifecycle {
       return false;
 
     }
+
 
     return true;
 
@@ -502,6 +591,7 @@ export class StudentLifecycle {
 
     }
 
+
     const dialog =
       this.dialog()?.nativeElement;
 
@@ -510,6 +600,7 @@ export class StudentLifecycle {
       return;
 
     }
+
 
     this.reason.reset('');
 
@@ -554,6 +645,10 @@ export class StudentLifecycle {
   }
 
 
+  // =====================================
+  // RESET DIALOG
+  // =====================================
+
   private resetDialog(): void {
 
     const dialog =
@@ -591,7 +686,10 @@ export class StudentLifecycle {
     const student =
       this.student();
 
+
     if (
+
+      this.destroyed ||
 
       !action ||
 
@@ -609,6 +707,10 @@ export class StudentLifecycle {
 
     }
 
+
+    // ===================================
+    // VALIDATE REASON
+    // ===================================
 
     this.submitted.set(true);
 
@@ -650,13 +752,24 @@ export class StudentLifecycle {
     const config =
       ACTION_CONFIG[action];
 
+    const targetStatuses:
+      readonly string[] = config.targetStatuses;
 
-    // Prevent stale responses from
-    // affecting another student or session.
+    const context =
+      this.securityContext();
 
-    const isCurrent = () =>
+
+    // ===================================
+    // VERIFY CURRENT REQUEST CONTEXT
+    // ===================================
+
+    const isCurrent = (): boolean =>
+
+      !this.destroyed &&
 
       this.identity() === identity &&
+
+      this.securityContext() === context &&
 
       this.student().userId === studentId &&
 
@@ -669,6 +782,10 @@ export class StudentLifecycle {
 
     this.submitting.set(true);
 
+
+    // ===================================
+    // EXECUTE API REQUEST
+    // ===================================
 
     this.requestSubscription = this.api
 
@@ -709,13 +826,30 @@ export class StudentLifecycle {
           }
 
 
+          const data =
+            response?.data;
+
+
+          // =============================
+          // VALIDATE BACKEND RESPONSE
+          // =============================
+
           if (
 
             response?.success !== true ||
 
-            response.data?.userId !== studentId ||
+            !data ||
 
-            response.data.status !== config.targetStatus
+            data.userId !== studentId ||
+
+            data.previousStatus !== previousStatus ||
+
+            !targetStatuses.includes(data.status) ||
+
+            data.isActive !==
+              (action === 'reactivate') ||
+
+            typeof data.accountActive !== 'boolean'
 
           ) {
 
@@ -732,8 +866,42 @@ export class StudentLifecycle {
           }
 
 
-          // Prevent repeated operations
-          // using the old student status.
+          // =============================
+          // VALIDATE ACCOUNT STATUS
+          // =============================
+
+          const expectedAccountActive =
+
+            student.accountType === 'individual'
+
+              ? action === 'reactivate'
+
+              : student.accountActive;
+
+
+          if (
+
+            data.accountActive !==
+              expectedAccountActive
+
+          ) {
+
+            this.requiresReload.set(true);
+
+            this.error.set(
+
+              'Unexpected account status. Reload the student profile before continuing.',
+
+            );
+
+            return;
+
+          }
+
+
+          // =============================
+          // SUCCESS
+          // =============================
 
           this.requiresReload.set(true);
 
@@ -741,12 +909,17 @@ export class StudentLifecycle {
 
           this.resetDialog();
 
-          // Reload parent student profile.
+
+          // Reload the latest student profile.
 
           this.statusChanged.emit();
 
         },
 
+
+        // ===============================
+        // ERROR HANDLING
+        // ===============================
 
         error: error => {
 
@@ -756,18 +929,23 @@ export class StudentLifecycle {
 
           }
 
+
           const status =
             error?.status;
 
 
-          // Network errors may happen after
-          // a successful database transaction.
+          // A network failure does not prove
+          // the database transaction failed.
 
           if (
 
             status === undefined ||
 
             status === 0 ||
+
+            status === 401 ||
+
+            status === 403 ||
 
             status === 409 ||
 
@@ -779,7 +957,7 @@ export class StudentLifecycle {
 
             this.error.set(
 
-              'The operation could not be confirmed or the student status has changed. Reload the profile before retrying.',
+              'The operation could not be confirmed or access has changed. Reload the profile before retrying.',
 
             );
 

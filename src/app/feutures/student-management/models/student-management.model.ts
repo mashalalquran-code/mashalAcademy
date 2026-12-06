@@ -268,9 +268,10 @@ export interface StudentUpdateResponse {
 // =====================================
 
 export type StudentLifecycleAction =
-  | 'suspend'
+   | 'suspend'
   | 'reactivate'
-  | 'archive';
+  | 'archive'
+  | 'restore';
 
 
 export interface StudentLifecycleRequest {

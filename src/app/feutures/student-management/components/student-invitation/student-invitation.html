@@ -1,0 +1,55 @@
+<section class="profile-card invitation-card">
+  <h3><i class="ri-mail-send-line"></i> Account Invitation</h3>
+  @if (canRead()) {
+    @if (status(); as s) {
+      <dl class="invitation-details">
+        <div><dt>Invitation Status</dt><dd>{{ s.status | titlecase }}</dd></div>
+        <div><dt>Email Delivery</dt><dd><span class="delivery-badge" [attr.data-delivery]="s.deliveryStatus">{{ deliveryLabel() }}</span></dd></div>
+        <div><dt>Last Attempt</dt><dd>{{ (s.deliveryAttemptedAt | date:'medium') || '—' }}</dd></div>
+        <div><dt>Expires At</dt><dd>{{ (s.expiresAt | date:'medium') || '—' }}</dd></div>
+        <div><dt>SMTP Accepted At</dt><dd>{{ (s.deliveredAt | date:'medium') || '—' }}</dd></div>
+        <div><dt>Email Verification</dt><dd>{{ student().emailVerifiedAt ? 'Verified' : 'Not verified' }}</dd></div>
+      </dl>
+      @if (s.deliveryStatus === 'failed' && s.studentStatus === 'pending') {
+        <p class="notice error-notice">Email delivery failed. Once the mail server is available, resend the invitation.</p>
+      } @else if (s.deliveryStatus === 'sending') {
+        <p class="notice">Delivery is in progress or its result is unconfirmed. Refresh and check the inbox before resending.</p>
+      }
+      @if (s.studentStatus !== student().status || s.isActive !== student().isActive) {
+        <p class="notice">Student status has changed. Refresh the profile before continuing.</p>
+        <button type="button" class="invitation-button secondary" (click)="profileChanged.emit()">Refresh Profile</button>
+      }
+    } @else if (loading()) {
+      <p class="muted" role="status">Loading invitation information...</p>
+    }
+    @if (message()) { <p class="notice success-notice" role="status">{{ message() }}</p> }
+    @if (error()) { <p class="notice error-notice" role="alert">{{ error() }}</p> }
+    @if (statusError()) { <p class="notice error-notice" role="alert">{{ statusError() }}</p> }
+    @if (confirm()) {
+      <div class="notice" role="group" aria-label="Confirm invitation">
+        <p>Send a new activation email? Any previous unused invitation link will be revoked.</p>
+        <div class="invitation-actions">
+          <button type="button" class="invitation-button secondary" (click)="cancelConfirmation()">Cancel</button>
+          <button type="button" class="invitation-button primary" [disabled]="!canSend()" (click)="send()">Confirm Send</button>
+        </div>
+      </div>
+    } @else {
+      <div class="invitation-actions">
+        @if (canInvite()) {
+          <button type="button" class="invitation-button primary" [disabled]="!canSend()" (click)="requestConfirmation()">
+            <i class="ri-mail-send-line"></i>
+            @if (sending()) { Sending... }
+            @else if (remainingSeconds() > 0) { Retry in {{ remainingSeconds() }}s }
+            @else if (status()?.id) { Resend Invitation }
+            @else { Send Invitation }
+          </button>
+        }
+        <button type="button" class="invitation-button secondary" [disabled]="loading() || sending()" (click)="refresh()">
+          <i class="ri-refresh-line"></i> {{ loading() ? 'Refreshing...' : 'Refresh Status' }}
+        </button>
+      </div>
+    }
+  } @else {
+    <p class="muted">Invitation information is unavailable.</p>
+  }
+</section>

@@ -4,19 +4,22 @@ export const PERMISSIONS = {
 
   STUDENTS: {
 
-    CREATE: 'students.create',
+     CREATE: 'students.create',
 
-    READ: 'students.read',
+  READ: 'students.read',
 
-    UPDATE: 'students.update',
+  UPDATE: 'students.update',
 
-    INVITE: 'students.invite',
+  INVITE: 'students.invite',
 
-    ACTIVATE: 'students.activate',
+  ACTIVATE: 'students.activate',
 
-    SUSPEND: 'students.suspend',
+  SUSPEND: 'students.suspend',
 
-    ARCHIVE: 'students.archive',
+  ARCHIVE: 'students.archive',
+
+  RESTORE: 'students.restore',
+
 
   },
 
