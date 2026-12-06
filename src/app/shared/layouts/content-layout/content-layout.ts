@@ -1,125 +1,421 @@
-import { Component, DOCUMENT, ElementRef, Inject, Renderer2 } from '@angular/core';
-import { Menu, NavService } from '../../services/nav.service';
-import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
-import { filter, Subscription } from 'rxjs';
-import { AppStateService } from '../../services/app-state.service';
+import {
+  Component,
+  DOCUMENT,
+  Inject,
+  inject,
+  DestroyRef,
+  OnInit,
+} from '@angular/core';
+
+import {
+  Menu,
+  NavService,
+} from '../../services/nav.service';
+
+import {
+  NavigationEnd,
+  Router,
+} from '@angular/router';
+
+import {
+  filter,
+} from 'rxjs';
+
+import {
+  takeUntilDestroyed,
+} from '@angular/core/rxjs-interop';
+
+import {
+  AppStateService,
+} from '../../services/app-state.service';
+
+import {
+  AuthorizationInitializerService,
+} from '../../authorization/services/authorization-initializer.service';
+
 
 @Component({
+
   selector: 'app-content-layout',
+
   standalone: false,
+
   templateUrl: './content-layout.html',
+
   styleUrl: './content-layout.scss',
+
 })
-export class ContentLayout {
-  public menuItems!: Menu[];
-  menuitemsSubscribe$!: Subscription
-  constructor(
-    @Inject(DOCUMENT) private doc: Document,
-    private navServices: NavService, private router: Router,
-    private elementRef: ElementRef, private renderer: Renderer2,
-    private appStateService: AppStateService,
-  ) {
-    this.menuitemsSubscribe$ = this.navServices.items.subscribe((items: any) => {
-      this.menuItems = items;
-    });
-    this.router.events.pipe(
-      filter(event => event instanceof NavigationEnd))
-      .subscribe(() => {
-        window.scrollTo(0, 0);
-      });
+export class ContentLayout implements OnInit {
 
-    let html = this.doc.documentElement;
-    this.appStateService.state$.subscribe(state => {
-      if (state) {
-        if (window.innerWidth <= 992) {
-          html?.setAttribute('data-toggled', html?.getAttribute('data-toggled') == 'close' ? 'close' : 'close');
-        }
-        if (state.menuStyles == 'menu-hover' || state.menuStyles == 'icon-hover') {
-          this.clearNav()
-        }
-      }
+  // =====================================
+  // INITIALIZE AUTHORIZATION SERVICE
+  // =====================================
 
-    });
-    if (window.innerWidth <= 992) {
-      html?.setAttribute('data-toggled', html?.getAttribute('data-toggled') == 'close' ? 'close' : 'close ');
-    }
+  private readonly destroyRef =
+    inject(DestroyRef);
 
 
-  }
+  // =====================================
+  // COMPONENT STATE
+  // =====================================
 
+  public menuItems: Menu[] = [];
 
-  clearNav() {
-    this.menuItems?.forEach((a: any) => {
-      a.active = false;
-      a?.children?.forEach((b: any) => {
-        b.active = false;
-        b?.children?.forEach((c: any) => {
-          c.active = false;
-        });
-      });
-    });
-  }
+  public layoutClass = 'container-fluid';
 
-  clearNavDropdown() {
+  public menuItem = {
 
-    this.menuItems?.forEach((a: any) => {
-      if (this.menuItems) {
-        a.active = false;
-      }
-      a?.children?.forEach((b: any) => {
-        if (a.children) {
-          b.active = false;
-        }
-      });
-    });
-  }
-  clickOnBody() {
-    document.querySelector('#responsive-overlay')?.classList.remove('active');
-    let html = this.elementRef.nativeElement.ownerDocument.documentElement;
-    if (window.innerWidth <= 992) {
-      html?.setAttribute('data-toggled', html?.getAttribute('data-toggled') == 'close' ? 'close' : 'close');
-    }
-    html?.removeAttribute('data-icon-text');
-
-
-    this.menuItem.active = !this.menuItem.active;
-
-    if (html.getAttribute('data-nav-layout') == 'horizontal' && window.innerWidth >= 992) { this.clearNavDropdown(); }
-    const navStyle = document.documentElement.getAttribute('data-nav-style');
-    if (navStyle === 'menu-click' || navStyle === 'menu-hover' || navStyle === 'icon-click' || navStyle === 'icon-hover') {
-      document.querySelector('.double-menu-active')?.setAttribute('style', 'display: none;');
-    }
-  }
-  menuItem = {
     active: false,
+
   };
 
-  layoutClass: string = 'container-fluid'; // Default class
+
+  // =====================================
+  // CONSTRUCTOR
+  // =====================================
+
+  constructor(
+
+    @Inject(DOCUMENT)
+    private readonly doc: Document,
+
+    private readonly navServices: NavService,
+
+    private readonly router: Router,
+
+    private readonly appStateService: AppStateService,
+
+  ) {
+
+    // Start the root authorization initializer.
+
+    inject(AuthorizationInitializerService);
+
+
+    // ===================================
+    // SIDEBAR MENU
+    // ===================================
+
+    this.navServices.items
+
+      .pipe(
+
+        takeUntilDestroyed(this.destroyRef),
+
+      )
+
+      .subscribe(items => {
+
+        this.menuItems = items;
+
+      });
+
+
+    // ===================================
+    // ROUTE CHANGES
+    // ===================================
+
+    this.router.events
+
+      .pipe(
+
+        filter(
+
+          event => event instanceof NavigationEnd,
+
+        ),
+
+        takeUntilDestroyed(this.destroyRef),
+
+      )
+
+      .subscribe(() => {
+
+        window.scrollTo(0, 0);
+
+        this.updateLayoutClass(
+
+          this.router.url,
+
+        );
+
+      });
+
+
+    // ===================================
+    // APPLICATION STATE
+    // ===================================
+
+    this.appStateService.state$
+
+      .pipe(
+
+        takeUntilDestroyed(this.destroyRef),
+
+      )
+
+      .subscribe(state => {
+
+        if (!state) {
+
+          return;
+
+        }
+
+        const html =
+          this.doc.documentElement;
+
+        if (window.innerWidth <= 992) {
+
+          html.setAttribute(
+
+            'data-toggled',
+
+            'close',
+
+          );
+
+        }
+
+        if (
+
+          state.menuStyles === 'menu-hover' ||
+
+          state.menuStyles === 'icon-hover'
+
+        ) {
+
+          this.clearNav();
+
+        }
+
+      });
+
+
+    // ===================================
+    // INITIAL MOBILE SIDEBAR
+    // ===================================
+
+    if (window.innerWidth <= 992) {
+
+      this.doc.documentElement.setAttribute(
+
+        'data-toggled',
+
+        'close',
+
+      );
+
+    }
+
+  }
+
+
+  // =====================================
+  // INITIALIZATION
+  // =====================================
 
   ngOnInit(): void {
-    // Set the initial class based on the current route
-    this.updateLayoutClass(this.router.url);
 
-    // Listen for route changes and update the class
-    this.router.events.subscribe(() => {
-      this.updateLayoutClass(this.router.url);
+    this.updateLayoutClass(
+
+      this.router.url,
+
+    );
+
+  }
+
+
+  // =====================================
+  // CLEAR ALL ACTIVE NAVIGATION
+  // =====================================
+
+  clearNav(): void {
+
+    const clearItems = (
+
+      items: Menu[],
+
+    ): void => {
+
+      items.forEach(item => {
+
+        item.active = false;
+
+        if (item.children?.length) {
+
+          clearItems(item.children);
+
+        }
+
+      });
+
+    };
+
+    clearItems(this.menuItems);
+
+  }
+
+
+  // =====================================
+  // CLEAR DROPDOWN
+  // =====================================
+
+  clearNavDropdown(): void {
+
+    this.menuItems.forEach(item => {
+
+      item.active = false;
+
+      item.children?.forEach(child => {
+
+        child.active = false;
+
+      });
+
     });
 
   }
 
-  private updateLayoutClass(currentRoute: string): void {
-    // Replace 'your-component-route' with the actual route of the component
-    if (currentRoute === '/pages/terms-conditions' || currentRoute === '/pages/faqs') {
-      this.layoutClass = 'container'; // Apply 'container' class
-    } else {
-      this.layoutClass = 'container-fluid'; // Default to 'container-fluid'
+
+  // =====================================
+  // BODY CLICK HANDLER
+  // =====================================
+
+  clickOnBody(): void {
+
+    this.doc
+
+      .querySelector('#responsive-overlay')
+
+      ?.classList.remove('active');
+
+    const html =
+      this.doc.documentElement;
+
+
+    if (window.innerWidth <= 992) {
+
+      html.setAttribute(
+
+        'data-toggled',
+
+        'close',
+
+      );
+
     }
+
+    html.removeAttribute(
+
+      'data-icon-text',
+
+    );
+
+    this.menuItem.active =
+      !this.menuItem.active;
+
+
+    // ===================================
+    // HORIZONTAL NAVIGATION
+    // ===================================
+
+    if (
+
+      html.getAttribute('data-nav-layout')
+        === 'horizontal' &&
+
+      window.innerWidth >= 992
+
+    ) {
+
+      this.clearNavDropdown();
+
+    }
+
+
+    // ===================================
+    // NAVIGATION STYLE
+    // ===================================
+
+    const navStyle =
+      html.getAttribute('data-nav-style');
+
+    if (
+
+      navStyle === 'menu-click' ||
+
+      navStyle === 'menu-hover' ||
+
+      navStyle === 'icon-click' ||
+
+      navStyle === 'icon-hover'
+
+    ) {
+
+      this.doc
+
+        .querySelector('.double-menu-active')
+
+        ?.setAttribute(
+
+          'style',
+
+          'display: none;',
+
+        );
+
+    }
+
   }
-  clearToggle() {
-    let html = this.elementRef.nativeElement.ownerDocument.documentElement;
-    html?.setAttribute('data-toggled', 'close');
-    document.querySelector('#responsive-overlay')?.classList.remove('active');
+
+
+  // =====================================
+  // UPDATE LAYOUT CLASS
+  // =====================================
+
+  private updateLayoutClass(
+
+    currentRoute: string,
+
+  ): void {
+
+    const path =
+      currentRoute.split(/[?#]/)[0];
+
+    this.layoutClass =
+
+      path === '/pages/terms-conditions' ||
+
+      path === '/pages/faqs'
+
+        ? 'container'
+
+        : 'container-fluid';
+
   }
+
+
+  // =====================================
+  // CLOSE MOBILE SIDEBAR
+  // =====================================
+
+  clearToggle(): void {
+
+    this.doc.documentElement.setAttribute(
+
+      'data-toggled',
+
+      'close',
+
+    );
+
+    this.doc
+
+      .querySelector('#responsive-overlay')
+
+      ?.classList.remove('active');
+
+  }
+
 }
-
-

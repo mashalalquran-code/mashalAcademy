@@ -1,7 +1,4 @@
-import { NgModule } from '@angular/core';
-
-import {
-  RouterModule,
+import type {
   Routes,
 } from '@angular/router';
 
@@ -17,6 +14,11 @@ import {
   academicRoutes,
 } from '../../feutures/academic/academic.routes';
 
+import {
+  studentManagementRoutes,
+} from '../../feutures/student-management/student-management.routes';
+
+
 export const content: Routes = [
 
   ...admin,
@@ -25,17 +27,6 @@ export const content: Routes = [
 
   ...academicRoutes,
 
+  ...studentManagementRoutes,
+
 ];
-
-@NgModule({
-
-  imports: [
-    RouterModule.forChild(content),
-  ],
-
-  exports: [
-    RouterModule,
-  ],
-
-})
-export class SharedRoutingModule {}

@@ -1,0 +1,783 @@
+<div class="student-management">
+
+  <!-- PAGE HEADER -->
+
+  <div class="page-header">
+
+    <div>
+
+      <h2>Student Management</h2>
+
+      <p>
+        Search, view and manage academy students.
+      </p>
+
+    </div>
+
+    @if (canCreate()) {
+
+      <a
+        routerLink="/student-management/create"
+        class="primary-button">
+
+        <i class="ri-user-add-line"></i>
+
+        Create Student
+
+      </a>
+
+    }
+
+  </div>
+
+
+  <!-- PERMISSION CHECK -->
+
+  @if (!permissionService.ready()) {
+
+    <div class="message">
+
+      Unable to verify permissions, or permissions
+      are still loading.
+
+    </div>
+
+  } @else if (!canRead()) {
+
+    <div class="message error-message">
+
+      You do not have permission to view students.
+
+    </div>
+
+  } @else {
+
+
+    <!-- TOTAL MATCHING RECORDS -->
+
+    <div class="summary-card">
+
+      <div class="summary-icon">
+
+        <i class="ri-group-line"></i>
+
+      </div>
+
+      <div>
+
+        <span>Matching Students</span>
+
+        <h3>
+
+          @if (loading() || error()) {
+
+            —
+
+          } @else {
+
+            {{ pagination().total | number }}
+
+          }
+
+        </h3>
+
+      </div>
+
+    </div>
+
+
+    <!-- SEARCH AND FILTERS -->
+
+    <section class="management-card">
+
+      <form
+        [formGroup]="filters"
+        (ngSubmit)="applyFilters()">
+
+        <div class="filter-grid">
+
+
+          <!-- SEARCH -->
+
+          <div class="filter-field search-field">
+
+            <label for="studentSearch">
+
+              Search Students
+
+            </label>
+
+            <div class="search-input">
+
+              <i class="ri-search-line"></i>
+
+              <input
+                id="studentSearch"
+                type="search"
+                formControlName="search"
+                maxlength="100"
+                placeholder="Name, email, phone or code">
+
+            </div>
+
+          </div>
+
+
+          <!-- STATUS -->
+
+          <div class="filter-field">
+
+            <label for="studentStatus">
+
+              Student Status
+
+            </label>
+
+            <select
+              id="studentStatus"
+              formControlName="status"
+              (change)="applyFilters()">
+
+              <option value="">
+                All statuses
+              </option>
+
+              @for (status of statuses; track status.code) {
+
+                <option [value]="status.code">
+
+                  {{ status.name }}
+
+                </option>
+
+              }
+
+            </select>
+
+          </div>
+
+
+          <!-- GENDER -->
+
+          <div class="filter-field">
+
+            <label for="genderFilter">
+
+              Gender
+
+            </label>
+
+            <select
+              id="genderFilter"
+              formControlName="gender"
+              (change)="applyFilters()">
+
+              <option value="">
+                All genders
+              </option>
+
+              @for (gender of genders; track gender.code) {
+
+                <option [value]="gender.code">
+
+                  {{ gender.name }}
+
+                </option>
+
+              }
+
+            </select>
+
+          </div>
+
+
+          <!-- ACCOUNT TYPE -->
+
+          <div class="filter-field">
+
+            <label for="accountTypeFilter">
+
+              Account Type
+
+            </label>
+
+            <select
+              id="accountTypeFilter"
+              formControlName="accountType"
+              (change)="applyFilters()">
+
+              <option value="">
+                All account types
+              </option>
+
+              @for (type of accountTypes; track type.code) {
+
+                <option [value]="type.code">
+
+                  {{ type.name }}
+
+                </option>
+
+              }
+
+            </select>
+
+          </div>
+
+
+          <!-- LOGIN STATUS -->
+
+          <div class="filter-field">
+
+            <label for="loginStatus">
+
+              Login Status
+
+            </label>
+
+            <select
+              id="loginStatus"
+              formControlName="isActive"
+              (change)="applyFilters()">
+
+              <option value="">All accounts</option>
+
+              <option value="true">Enabled</option>
+
+              <option value="false">Disabled</option>
+
+            </select>
+
+          </div>
+
+
+          <!-- SORT BY -->
+
+          <div class="filter-field">
+
+            <label for="sortBy">
+
+              Sort By
+
+            </label>
+
+            <select
+              id="sortBy"
+              formControlName="sortBy"
+              (change)="applyFilters()">
+
+              <option value="createdAt">
+
+                Registration Date
+
+              </option>
+
+              <option value="firstName">
+
+                Student Name
+
+              </option>
+
+              <option value="studentCode">
+
+                Student Code
+
+              </option>
+
+              <option value="joinDate">
+
+                Join Date
+
+              </option>
+
+            </select>
+
+          </div>
+
+
+          <!-- SORT ORDER -->
+
+          <div class="filter-field">
+
+            <label for="sortOrder">
+
+              Sort Order
+
+            </label>
+
+            <select
+              id="sortOrder"
+              formControlName="sortOrder"
+              (change)="applyFilters()">
+
+              <option value="DESC">
+
+                Descending
+
+              </option>
+
+              <option value="ASC">
+
+                Ascending
+
+              </option>
+
+            </select>
+
+          </div>
+
+        </div>
+
+
+        <!-- FILTER ACTIONS -->
+
+        <div class="filter-actions">
+
+          <button
+            type="submit"
+            class="primary-button">
+
+            <i class="ri-search-line"></i>
+
+            Search
+
+          </button>
+
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="resetFilters()">
+
+            <i class="ri-filter-off-line"></i>
+
+            Clear Filters
+
+          </button>
+
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="refresh()">
+
+            <i class="ri-refresh-line"></i>
+
+            Refresh
+
+          </button>
+
+        </div>
+
+      </form>
+
+    </section>
+
+
+    <!-- STUDENT TABLE -->
+
+    <section class="management-card">
+
+      <div class="table-header">
+
+        <h3>All Students</h3>
+
+        <div
+          class="page-size"
+          [formGroup]="filters">
+
+          <label for="pageSize">
+
+            Show
+
+          </label>
+
+          <select
+            id="pageSize"
+            formControlName="limit"
+            (change)="applyFilters()">
+
+            @for (size of pageSizes; track size) {
+
+              <option [ngValue]="size">
+
+                {{ size }}
+
+              </option>
+
+            }
+
+          </select>
+
+          <span>entries</span>
+
+        </div>
+
+      </div>
+
+
+      @if (loading()) {
+
+        <div class="loading-state">
+
+          <span class="loading-spinner"></span>
+
+          Loading students...
+
+        </div>
+
+      } @else if (error()) {
+
+        <div class="message error-message">
+
+          <p>{{ error() }}</p>
+
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="refresh()">
+
+            Try Again
+
+          </button>
+
+        </div>
+
+      } @else if (!students().length) {
+
+        <div class="empty-state">
+
+          <i class="ri-user-search-line"></i>
+
+          <h3>No students found</h3>
+
+          <p>
+
+            No students match the current filters.
+
+          </p>
+
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="resetFilters()">
+
+            Clear Filters
+
+          </button>
+
+        </div>
+
+      } @else {
+
+        <div class="table-responsive">
+
+          <table class="student-table">
+
+            <thead>
+
+              <tr>
+
+                <th>#</th>
+
+                <th>Student</th>
+
+                <th>Student Code</th>
+
+                <th>Account Type</th>
+
+                <th>Gender</th>
+
+                <th>Phone</th>
+
+                <th>Status</th>
+
+                <th>Login</th>
+
+                <th>Invitation</th>
+
+                <th>Joined</th>
+
+                <th>Action</th>
+
+              </tr>
+
+            </thead>
+
+            <tbody>
+
+              @for (
+                student of students();
+                track student.userId;
+                let index = $index
+              ) {
+
+                <tr>
+
+                  <td>
+
+                    {{ showingFrom() + index }}
+
+                  </td>
+
+
+                  <!-- STUDENT IDENTITY -->
+
+                  <td>
+
+                    <div class="student-identity">
+
+                      <div class="student-avatar">
+
+                        {{ getInitials(student) }}
+
+                      </div>
+
+                      <div>
+
+                        <a
+                          class="student-name"
+                          [routerLink]="[
+                            '/student-management/profile',
+                            student.userId
+                          ]">
+
+                          {{ student.firstName }}
+
+                          {{ student.lastName }}
+
+                        </a>
+
+                        <span class="student-email">
+
+                          {{ student.email }}
+
+                        </span>
+
+                      </div>
+
+                    </div>
+
+                  </td>
+
+
+                  <!-- STUDENT CODE -->
+
+                  <td>
+
+                    <strong>
+
+                      {{ student.studentCode }}
+
+                    </strong>
+
+                    <span class="secondary-text">
+
+                      {{ student.registrationNumber }}
+
+                    </span>
+
+                  </td>
+
+                  <td>
+
+                    {{ student.accountType | titlecase }}
+
+                  </td>
+
+                  <td>
+
+                    {{ student.genderName }}
+
+                  </td>
+
+                  <td>
+
+                    {{ student.phone || '—' }}
+
+                  </td>
+
+
+                  <!-- STUDENT STATUS -->
+
+                  <td>
+
+                    <span
+                      class="status-badge"
+                      [attr.data-status]="student.status">
+
+                      {{ student.statusName }}
+
+                    </span>
+
+                  </td>
+
+
+                  <!-- LOGIN STATUS -->
+
+                  <td>
+
+                    <span
+                      class="status-badge"
+                      [attr.data-status]="
+                        student.isActive
+                          ? 'active'
+                          : 'inactive'
+                      ">
+
+                      {{
+                        student.isActive
+                          ? 'Enabled'
+                          : 'Disabled'
+                      }}
+
+                    </span>
+
+                  </td>
+
+
+                  <!-- INVITATION -->
+
+                  <td>
+
+                    <span
+                      class="status-badge"
+                      [attr.data-status]="student.invitationStatus">
+
+                      {{ student.invitationStatus | titlecase }}
+
+                    </span>
+
+                  </td>
+
+                <td>
+
+  <div class="student-actions">
+
+    <!-- VIEW STUDENT -->
+
+    <a
+      class="action-button"
+      [routerLink]="[
+        '/student-management/profile',
+        student.userId
+      ]"
+      title="View student profile"
+      aria-label="View student profile">
+
+      <i class="ri-eye-line"></i>
+
+    </a>
+
+
+    <!-- EDIT STUDENT -->
+
+    @if (
+      canEdit() &&
+      student.status !== 'archived'
+    ) {
+
+      <a
+        class="action-button edit-button"
+        [routerLink]="[
+          '/student-management/edit',
+          student.userId
+        ]"
+        title="Edit student"
+        aria-label="Edit student">
+
+        <i class="ri-edit-line"></i>
+
+      </a>
+
+    }
+
+  </div>
+
+</td>
+
+                </tr>
+
+              }
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      }
+
+
+      <!-- PAGINATION -->
+
+      @if (!loading() && !error()) {
+
+        <div class="pagination-container">
+
+          <span class="pagination-info">
+
+            Showing {{ showingFrom() }}
+
+            to {{ showingTo() }}
+
+            of {{ pagination().total | number }}
+
+            students
+
+          </span>
+
+          <div class="pagination-buttons">
+
+            <button
+              type="button"
+              [disabled]="!pagination().hasPrevious"
+              (click)="previousPage()">
+
+              <i class="ri-arrow-left-s-line"></i>
+
+            </button>
+
+
+            @for (page of pageNumbers(); track page) {
+
+              <button
+                type="button"
+                [class.current-page]="
+                  pagination().page === page
+                "
+                [attr.aria-current]="
+                  pagination().page === page
+                    ? 'page'
+                    : null
+                "
+                (click)="goToPage(page)">
+
+                {{ page }}
+
+              </button>
+
+            }
+
+
+            <button
+              type="button"
+              [disabled]="
+                !pagination().hasNext ||
+                pagination().page >= 10000
+              "
+              (click)="nextPage()">
+
+              <i class="ri-arrow-right-s-line"></i>
+
+            </button>
+
+          </div>
+
+        </div>
+
+      }
+
+    </section>
+
+  }
+
+</div>

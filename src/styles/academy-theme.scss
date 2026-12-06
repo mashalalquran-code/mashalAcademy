@@ -1,11 +1,15 @@
 // =====================================
-// MASHAL ACADEMY THEME
+// MASHAL ACADEMY GLOBAL THEME
 // Connected to Zynix Template
 // =====================================
 
 :root {
 
-  // Primary colors
+  color-scheme: light;
+
+  // =====================================
+  // PRIMARY COLORS
+  // =====================================
 
   --academy-primary:
     var(--color-primary, #7357f6);
@@ -17,7 +21,16 @@
       black 12%
     );
 
-  // Background colors
+  --academy-primary-text: #ffffff;
+
+  --academy-primary-soft: #f0edff;
+
+  --academy-primary-soft-text: #7357f6;
+
+
+  // =====================================
+  // BACKGROUND COLORS
+  // =====================================
 
   --academy-body-bg:
     var(--color-bodybg, #f3f4f6);
@@ -30,7 +43,10 @@
 
   --academy-surface-hover: #f1f5f9;
 
-  // Text colors
+
+  // =====================================
+  // TEXT COLORS
+  // =====================================
 
   --academy-text:
     var(--color-defaulttextcolor, #1e293b);
@@ -41,7 +57,10 @@
   --academy-muted:
     var(--color-textmuted, #64748b);
 
-  // Borders
+
+  // =====================================
+  // BORDERS
+  // =====================================
 
   --academy-border:
     var(--color-defaultborder, #e2e8f0);
@@ -49,7 +68,10 @@
   --academy-input-border:
     var(--color-inputborder, #cbd5e1);
 
-  // Input fields
+
+  // =====================================
+  // INPUT FIELDS
+  // =====================================
 
   --academy-input-bg:
     var(--academy-surface);
@@ -57,74 +79,126 @@
   --academy-input-text:
     var(--academy-text);
 
-  // Success
+  --academy-input-placeholder:
+    var(--academy-muted);
 
-  --academy-success:
-    var(--color-success, #059669);
+  --academy-input-disabled:
+    var(--academy-surface-secondary);
+
+
+  // =====================================
+  // SUCCESS COLORS
+  // =====================================
+
+  --academy-success: #047857;
 
   --academy-success-bg: #ecfdf5;
 
-  // Danger
+  --academy-success-border: #a7f3d0;
 
-  --academy-danger:
-    var(--color-danger, #b91c1c);
+
+  // =====================================
+  // DANGER COLORS
+  // =====================================
+
+  --academy-danger: #b91c1c;
 
   --academy-danger-bg: #fef2f2;
 
   --academy-danger-border: #fecaca;
 
-  // Warning
 
-  --academy-warning:
-    var(--color-warning, #d97706);
+  // =====================================
+  // WARNING COLORS
+  // =====================================
+
+  --academy-warning: #92400e;
 
   --academy-warning-bg: #fffbeb;
 
-  // Shadow
+  --academy-warning-border: #fde68a;
+
+
+  // =====================================
+  // INFORMATION COLORS
+  // =====================================
+
+  --academy-info: #1d4ed8;
+
+  --academy-info-bg: #eff6ff;
+
+  --academy-info-border: #bfdbfe;
+
+
+  // =====================================
+  // NEUTRAL COLORS
+  // =====================================
+
+  --academy-neutral: #475569;
+
+  --academy-neutral-bg: #f1f5f9;
+
+  --academy-neutral-border: #cbd5e1;
+
+
+  // =====================================
+  // TABLE COLORS
+  // =====================================
+
+  --academy-table-bg:
+    var(--academy-surface);
+
+  --academy-table-header:
+    var(--academy-surface-secondary);
+
+  --academy-table-hover:
+    var(--academy-surface-hover);
+
+  --academy-table-border:
+    var(--academy-border);
+
+
+  // =====================================
+  // SHADOW
+  // =====================================
 
   --academy-shadow:
     0 5px 20px rgb(0 0 0 / 8%);
 
-  // Border radius
+
+  // =====================================
+  // BORDER RADIUS
+  // =====================================
 
   --academy-radius-sm: 6px;
+
   --academy-radius-md: 8px;
+
   --academy-radius-lg: 12px;
 
-  color-scheme: light;
+
+  // =====================================
+  // TRANSITIONS
+  // =====================================
+
+  --academy-transition:
+    150ms ease-in-out;
 
 }
 
 
 // =====================================
-// DARK MODE
+// GLOBAL DARK MODE
 // =====================================
 
 html.dark {
 
   color-scheme: dark;
 
-  --academy-surface:
-    var(--color-customwhite, #232226);
 
-  --academy-body-bg:
-    var(--color-bodybg, #191919);
-
-  --academy-surface-secondary:
-    var(--color-light, #2e2d32);
-
-  --academy-surface-hover: #323238;
-
-  --academy-text:
-    var(--color-defaulttextcolor, #d1d5db);
-
-  --academy-heading: #f1f5f9;
-
-  --academy-muted: #9ca3af;
-
-  --academy-border: rgb(255 255 255 / 10%);
-
-  --academy-input-border: rgb(255 255 255 / 15%);
+  // =====================================
+  // PRIMARY COLORS
+  // =====================================
 
   --academy-primary-hover:
     color-mix(
@@ -133,15 +207,140 @@ html.dark {
       white 12%
     );
 
+  --academy-primary-text: #ffffff;
+
+  --academy-primary-soft: #352d50;
+
+  --academy-primary-soft-text: #c4b5fd;
+
+
+  // =====================================
+  // BACKGROUND COLORS
+  // =====================================
+
+  --academy-body-bg: #191919;
+
+  --academy-surface: #232226;
+
+  --academy-surface-secondary: #2e2d32;
+
+  --academy-surface-hover: #323238;
+
+
+  // =====================================
+  // TEXT COLORS
+  // =====================================
+
+  --academy-text: #d1d5db;
+
+  --academy-heading: #f1f5f9;
+
+  --academy-muted: #9ca3af;
+
+
+  // =====================================
+  // BORDERS
+  // =====================================
+
+  --academy-border:
+    rgb(255 255 255 / 10%);
+
+  --academy-input-border:
+    rgb(255 255 255 / 15%);
+
+
+  // =====================================
+  // INPUT FIELDS
+  // =====================================
+
+  --academy-input-bg:
+    var(--academy-surface);
+
+  --academy-input-text:
+    var(--academy-text);
+
+  --academy-input-placeholder:
+    var(--academy-muted);
+
+  --academy-input-disabled:
+    var(--academy-surface-secondary);
+
+
+  // =====================================
+  // SUCCESS COLORS
+  // =====================================
+
   --academy-success: #34d399;
+
   --academy-success-bg: #064e3b;
 
+  --academy-success-border: #065f46;
+
+
+  // =====================================
+  // DANGER COLORS
+  // =====================================
+
   --academy-danger: #fca5a5;
+
   --academy-danger-bg: #450a0a;
+
   --academy-danger-border: #991b1b;
 
+
+  // =====================================
+  // WARNING COLORS
+  // =====================================
+
   --academy-warning: #fbbf24;
+
   --academy-warning-bg: #451a03;
+
+  --academy-warning-border: #92400e;
+
+
+  // =====================================
+  // INFORMATION COLORS
+  // =====================================
+
+  --academy-info: #93c5fd;
+
+  --academy-info-bg: #172554;
+
+  --academy-info-border: #1e40af;
+
+
+  // =====================================
+  // NEUTRAL COLORS
+  // =====================================
+
+  --academy-neutral: #cbd5e1;
+
+  --academy-neutral-bg: #374151;
+
+  --academy-neutral-border: #4b5563;
+
+
+  // =====================================
+  // TABLE COLORS
+  // =====================================
+
+  --academy-table-bg:
+    var(--academy-surface);
+
+  --academy-table-header:
+    var(--academy-surface-secondary);
+
+  --academy-table-hover:
+    var(--academy-surface-hover);
+
+  --academy-table-border:
+    var(--academy-border);
+
+
+  // =====================================
+  // SHADOW
+  // =====================================
 
   --academy-shadow:
     0 5px 20px rgb(0 0 0 / 25%);

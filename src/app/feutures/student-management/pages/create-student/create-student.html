@@ -1,0 +1,1187 @@
+<div class="student-registration">
+
+  <!-- PAGE HEADER -->
+
+  <div class="page-heading">
+
+    <div>
+
+      <h2>Student Registration</h2>
+
+      <p>
+        Register a new student in Mashal Academy.
+      </p>
+
+    </div>
+
+  </div>
+
+
+  <!-- PERMISSION CHECK -->
+
+  @if (!permissionService.ready()) {
+
+    <div class="message info-message">
+
+      Verifying registration permissions...
+
+    </div>
+
+  } @else if (!canCreate()) {
+
+    <div class="message error-message">
+
+      You do not have permission to register students.
+
+    </div>
+
+  } @else {
+
+    <!-- ERROR MESSAGES -->
+
+    @if (errorMessages().length) {
+
+      <div class="message error-message" role="alert">
+
+        <strong>Unable to complete operation</strong>
+
+        @for (message of errorMessages(); track $index) {
+
+          <p>{{ message }}</p>
+
+        }
+
+      </div>
+
+    }
+
+
+    <!-- SUCCESS MESSAGE -->
+
+    @if (successMessage()) {
+
+      <div class="message success-message" role="status">
+
+        {{ successMessage() }}
+
+      </div>
+
+    }
+
+
+    <!-- LOADING LOOKUPS -->
+
+    @if (loadingLookups()) {
+
+      <div class="message info-message">
+
+        Loading registration information...
+
+      </div>
+
+    }
+
+
+    <!-- LOOKUP ERROR -->
+
+    @if (lookupError()) {
+
+      <div class="message error-message">
+
+        <p>{{ lookupError() }}</p>
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="loadLookups()">
+
+          Retry
+
+        </button>
+
+      </div>
+
+    }
+
+
+    <!-- REGISTRATION RESULT -->
+
+    @if (registeredStudent(); as student) {
+
+      <section class="registration-card">
+
+        <div class="section-heading">
+
+          <h3>Student Registered Successfully</h3>
+
+          <p>
+            The student account has been created.
+          </p>
+
+        </div>
+
+        <div class="result-grid">
+
+          <div class="result-item">
+
+            <span>Student name</span>
+
+            <strong>
+              {{ student.firstName }}
+              {{ student.lastName }}
+            </strong>
+
+          </div>
+
+          <div class="result-item">
+
+            <span>Student code</span>
+
+            <strong>{{ student.studentCode }}</strong>
+
+          </div>
+
+          <div class="result-item">
+
+            <span>Registration number</span>
+
+            <strong>
+              {{ student.registrationNumber }}
+            </strong>
+
+          </div>
+
+          <div class="result-item">
+
+            <span>Username</span>
+
+            <strong>{{ student.username }}</strong>
+
+          </div>
+
+          <div class="result-item">
+
+            <span>Email address</span>
+
+            <strong>{{ student.email }}</strong>
+
+          </div>
+
+          <div class="result-item">
+
+            <span>Account status</span>
+
+            <strong>
+
+              {{
+                invitationStatus()?.studentStatus
+                || student.status
+              }}
+
+            </strong>
+
+          </div>
+
+        </div>
+
+
+        <!-- INVITATION STATUS -->
+
+        <div class="invitation-section">
+
+          <h3>Account Invitation</h3>
+
+          @if (invitationStatus(); as invitation) {
+
+            <p>
+              Token status:
+              <strong>{{ invitation.status }}</strong>
+            </p>
+
+          }
+
+          @if (invitationSubmitted()) {
+
+            <p class="success-text">
+
+              Invitation submitted to the mail server.
+
+            </p>
+
+            <p>
+
+              Expires:
+              {{ invitationExpiry() }}
+
+            </p>
+
+          } @else {
+
+            <p>
+
+              Send an activation email so the student
+              can create a password and activate the
+              account.
+
+            </p>
+
+          }
+
+          <div class="button-group">
+
+            @if (
+              canInvite() &&
+              invitationStatus()?.status !== 'used'
+            ) {
+
+              <button
+                type="button"
+                class="primary-button"
+                [disabled]="sendingInvitation()"
+                (click)="sendInvitation()">
+
+                @if (sendingInvitation()) {
+
+                  Sending invitation...
+
+                } @else if (invitationSubmitted()) {
+
+                  Resend Invitation
+
+                } @else {
+
+                  Send Activation Email
+
+                }
+
+              </button>
+
+            }
+
+            @if (canRead()) {
+
+              <button
+                type="button"
+                class="secondary-button"
+                [disabled]="checkingInvitation()"
+                (click)="refreshInvitationStatus()">
+
+                {{
+                  checkingInvitation()
+                    ? 'Checking...'
+                    : 'Refresh Status'
+                }}
+
+              </button>
+
+            }
+
+          </div>
+
+        </div>
+
+        <div class="form-actions">
+
+          <button
+            type="button"
+            class="primary-button"
+            [disabled]="
+              sendingInvitation() ||
+              checkingInvitation()
+            "
+            (click)="resetForm()">
+
+            Register Another Student
+
+          </button>
+
+        </div>
+
+      </section>
+
+    } @else if (!loadingLookups() && !lookupError()) {
+
+      <!-- REGISTRATION FORM -->
+
+      <form
+        [formGroup]="form"
+        (ngSubmit)="createStudent()"
+        novalidate>
+
+        <fieldset [disabled]="submitting()">
+
+
+          <!-- ACCOUNT INFORMATION -->
+
+          <section
+            class="registration-card"
+            formGroupName="account">
+
+            <div class="section-heading">
+
+              <h3>1. Account Information</h3>
+
+              <p>
+                Login identity and account details.
+              </p>
+
+            </div>
+
+            <div class="form-grid">
+
+              <!-- ACCOUNT TYPE -->
+
+              <div class="field">
+
+                <label for="accountType">
+
+                  Account Type
+                  <span class="required">*</span>
+
+                </label>
+
+                <select
+                  id="accountType"
+                  formControlName="accountType"
+                  [class.invalid]="isInvalid('account.accountType')">
+
+                  @for (
+                    item of lookups().accountTypes;
+                    track item.code
+                  ) {
+
+                    <option [value]="item.code">
+
+                      {{ item.name }}
+
+                    </option>
+
+                  }
+
+                </select>
+
+                @if (isInvalid('account.accountType')) {
+
+                  <small class="field-error">
+
+                    {{ fieldError('account.accountType') }}
+
+                  </small>
+
+                }
+
+              </div>
+
+
+              <!-- EMAIL -->
+
+              <div class="field">
+
+                <label for="email">
+
+                  Email Address
+                  <span class="required">*</span>
+
+                </label>
+
+                <input
+                  id="email"
+                  type="email"
+                  formControlName="email"
+                  maxlength="254"
+                  autocomplete="off"
+                  placeholder="student@example.com"
+                  [class.invalid]="isInvalid('account.email')">
+
+                @if (isInvalid('account.email')) {
+
+                  <small class="field-error">
+
+                    {{ fieldError('account.email') }}
+
+                  </small>
+
+                }
+
+              </div>
+
+
+              <!-- USERNAME -->
+
+              <div class="field">
+
+                <label for="username">
+
+                  Username
+                  <span class="required">*</span>
+
+                </label>
+
+                <input
+                  id="username"
+                  type="text"
+                  formControlName="username"
+                  maxlength="50"
+                  autocomplete="off"
+                  placeholder="student2027"
+                  [class.invalid]="isInvalid('account.username')">
+
+                @if (isInvalid('account.username')) {
+
+                  <small class="field-error">
+
+                    {{ fieldError('account.username') }}
+
+                  </small>
+
+                }
+
+              </div>
+
+
+              <!-- ACCOUNT NOTES -->
+
+              <div class="field full-width">
+
+                <label for="accountNotes">
+
+                  Account Notes
+
+                </label>
+
+                <textarea
+                  id="accountNotes"
+                  formControlName="notes"
+                  maxlength="1000"
+                  rows="3"
+                  placeholder="Optional account notes">
+                </textarea>
+
+              </div>
+
+            </div>
+
+          </section>
+
+
+          <!-- PERSONAL INFORMATION -->
+
+          <section
+            class="registration-card"
+            formGroupName="personal">
+
+            <div class="section-heading">
+
+              <h3>2. Personal Information</h3>
+
+              <p>
+                Student identity and contact information.
+              </p>
+
+            </div>
+
+            <div class="form-grid">
+
+              <!-- FIRST NAME -->
+
+              <div class="field">
+
+                <label for="firstName">
+
+                  First Name
+                  <span class="required">*</span>
+
+                </label>
+
+                <input
+                  id="firstName"
+                  type="text"
+                  formControlName="firstName"
+                  maxlength="100"
+                  placeholder="First name"
+                  [class.invalid]="isInvalid('personal.firstName')">
+
+                @if (isInvalid('personal.firstName')) {
+
+                  <small class="field-error">
+
+                    {{ fieldError('personal.firstName') }}
+
+                  </small>
+
+                }
+
+              </div>
+
+
+              <!-- LAST NAME -->
+
+              <div class="field">
+
+                <label for="lastName">
+
+                  Last Name
+
+                </label>
+
+                <input
+                  id="lastName"
+                  type="text"
+                  formControlName="lastName"
+                  maxlength="100"
+                  placeholder="Last name">
+
+              </div>
+
+
+              <!-- FATHER NAME -->
+
+              <div class="field">
+
+                <label for="fatherName">
+
+                  Father Name
+
+                </label>
+
+                <input
+                  id="fatherName"
+                  type="text"
+                  formControlName="fatherName"
+                  maxlength="100"
+                  placeholder="Father name">
+
+              </div>
+
+
+              <!-- GENDER -->
+
+              <div class="field">
+
+                <label for="gender">
+
+                  Gender
+                  <span class="required">*</span>
+
+                </label>
+
+                <select
+                  id="gender"
+                  formControlName="gender"
+                  [class.invalid]="isInvalid('personal.gender')">
+
+                  <option value="">
+
+                    Select gender
+
+                  </option>
+
+                  @for (
+                    gender of lookups().genders;
+                    track gender.code
+                  ) {
+
+                    <option [value]="gender.code">
+
+                      {{ gender.name }}
+
+                    </option>
+
+                  }
+
+                </select>
+
+                @if (isInvalid('personal.gender')) {
+
+                  <small class="field-error">
+
+                    {{ fieldError('personal.gender') }}
+
+                  </small>
+
+                }
+
+              </div>
+
+
+              <!-- DATE OF BIRTH -->
+
+              <div class="field">
+
+                <label for="dateOfBirth">
+
+                  Date of Birth
+
+                </label>
+
+                <input
+                  id="dateOfBirth"
+                  type="date"
+                  formControlName="dateOfBirth"
+                  [max]="today"
+                  [class.invalid]="isInvalid('personal.dateOfBirth')">
+
+                @if (isInvalid('personal.dateOfBirth')) {
+
+                  <small class="field-error">
+
+                    {{ fieldError('personal.dateOfBirth') }}
+
+                  </small>
+
+                }
+
+              </div>
+
+
+              <!-- PHONE -->
+
+              <div class="field">
+
+                <label for="phone">
+
+                  Phone Number
+
+                </label>
+
+                <input
+                  id="phone"
+                  type="tel"
+                  formControlName="phone"
+                  maxlength="16"
+                  placeholder="+93700123456"
+                  [class.invalid]="isInvalid('personal.phone')">
+
+                @if (isInvalid('personal.phone')) {
+
+                  <small class="field-error">
+
+                    {{ fieldError('personal.phone') }}
+
+                  </small>
+
+                }
+
+              </div>
+
+
+              <!-- LANGUAGE -->
+
+              <div class="field">
+
+                <label for="preferredLanguage">
+
+                  Preferred Language
+                  <span class="required">*</span>
+
+                </label>
+
+                <select
+                  id="preferredLanguage"
+                  formControlName="preferredLanguage">
+
+                  @for (
+                    language of languages;
+                    track language.code
+                  ) {
+
+                    <option [value]="language.code">
+
+                      {{ language.name }}
+
+                    </option>
+
+                  }
+
+                </select>
+
+              </div>
+
+
+              <!-- TIMEZONE -->
+
+              <div class="field">
+
+                <label for="timezone">
+
+                  Timezone
+                  <span class="required">*</span>
+
+                </label>
+
+                <select
+                  id="timezone"
+                  formControlName="timezone">
+
+                  @for (
+                    timezone of timezones;
+                    track timezone
+                  ) {
+
+                    <option [value]="timezone">
+
+                      {{ timezone }}
+
+                    </option>
+
+                  }
+
+                </select>
+
+              </div>
+
+            </div>
+
+          </section>
+
+
+          <!-- EDUCATIONAL INFORMATION -->
+
+          <section
+            class="registration-card"
+            formGroupName="education">
+
+            <div class="section-heading">
+
+              <h3>3. Educational Information</h3>
+
+              <p>
+                Optional educational background.
+              </p>
+
+            </div>
+
+            <div class="form-grid">
+
+              <div class="field">
+
+                <label for="educationLevel">
+
+                  Education Level
+
+                </label>
+
+                <input
+                  id="educationLevel"
+                  type="text"
+                  formControlName="educationLevel"
+                  maxlength="50"
+                  placeholder="Secondary school">
+
+              </div>
+
+
+              <div class="field">
+
+                <label for="gradeOrClass">
+
+                  Grade or Class
+
+                </label>
+
+                <input
+                  id="gradeOrClass"
+                  type="text"
+                  formControlName="gradeOrClass"
+                  maxlength="50"
+                  placeholder="Grade 8">
+
+              </div>
+
+
+              <div class="field">
+
+                <label for="schoolName">
+
+                  School Name
+
+                </label>
+
+                <input
+                  id="schoolName"
+                  type="text"
+                  formControlName="schoolName"
+                  maxlength="150"
+                  placeholder="School name">
+
+              </div>
+
+
+              <div class="field full-width">
+
+                <label for="interests">
+
+                  Student Interests
+
+                </label>
+
+                <textarea
+                  id="interests"
+                  formControlName="interests"
+                  maxlength="2000"
+                  rows="3"
+                  placeholder="Quran, Tajweed, programming...">
+                </textarea>
+
+              </div>
+
+
+              <div class="field full-width">
+
+                <label for="educationNotes">
+
+                  Educational Notes
+
+                </label>
+
+                <textarea
+                  id="educationNotes"
+                  formControlName="notes"
+                  maxlength="2000"
+                  rows="3">
+                </textarea>
+
+              </div>
+
+            </div>
+
+          </section>
+
+
+          <!-- EMERGENCY CONTACT -->
+
+          <section
+            class="registration-card"
+            formGroupName="education">
+
+            <div class="section-heading">
+
+              <h3>4. Emergency Contact</h3>
+
+              <p>
+
+                Optional. If provided, all three
+                fields must be completed.
+
+              </p>
+
+            </div>
+
+            <div class="form-grid">
+
+              <div class="field">
+
+                <label for="emergencyName">
+
+                  Contact Name
+
+                </label>
+
+                <input
+                  id="emergencyName"
+                  type="text"
+                  formControlName="emergencyContactName"
+                  maxlength="100">
+
+              </div>
+
+
+              <div class="field">
+
+                <label for="emergencyPhone">
+
+                  Contact Phone
+
+                </label>
+
+                <input
+                  id="emergencyPhone"
+                  type="tel"
+                  formControlName="emergencyContactPhone"
+                  maxlength="16"
+                  placeholder="+93700123456"
+                  [class.invalid]="
+                    isInvalid('education.emergencyContactPhone')
+                  ">
+
+                @if (
+                  isInvalid('education.emergencyContactPhone')
+                ) {
+
+                  <small class="field-error">
+
+                    {{
+                      fieldError('education.emergencyContactPhone')
+                    }}
+
+                  </small>
+
+                }
+
+              </div>
+
+
+              <div class="field">
+
+                <label for="emergencyRelationship">
+
+                  Relationship
+
+                </label>
+
+                <input
+                  id="emergencyRelationship"
+                  type="text"
+                  formControlName="emergencyRelationship"
+                  maxlength="50"
+                  placeholder="Father, mother, guardian">
+
+              </div>
+
+            </div>
+
+            @if (
+              submitted() &&
+              form.controls.education.hasError(
+                'incompleteEmergencyContact'
+              )
+            ) {
+
+              <p class="field-error">
+
+                Complete all emergency contact fields
+                or leave all three empty.
+
+              </p>
+
+            }
+
+          </section>
+
+
+          <!-- ADDRESS INFORMATION -->
+
+          <section
+            class="registration-card"
+            formGroupName="address">
+
+            <div class="section-heading">
+
+              <h3>5. Address Information</h3>
+
+              <p>
+
+                Optional residential or billing address.
+
+              </p>
+
+            </div>
+
+            <div class="form-grid">
+
+              <div class="field">
+
+                <label for="addressType">
+
+                  Address Type
+
+                </label>
+
+                <select
+                  id="addressType"
+                  formControlName="kind">
+
+                  @for (
+                    item of addressTypes;
+                    track item.code
+                  ) {
+
+                    <option [value]="item.code">
+
+                      {{ item.name }}
+
+                    </option>
+
+                  }
+
+                </select>
+
+              </div>
+
+
+              <div class="field">
+
+                <label for="country">
+
+                  Country
+
+                </label>
+
+                <input
+                  id="country"
+                  type="text"
+                  formControlName="country"
+                  maxlength="100"
+                  placeholder="Afghanistan"
+                  [class.invalid]="
+                    submitted() &&
+                    form.controls.address.hasError(
+                      'countryRequired'
+                    )
+                  ">
+
+              </div>
+
+
+              <div class="field">
+
+                <label for="state">
+
+                  Province or State
+
+                </label>
+
+                <input
+                  id="state"
+                  type="text"
+                  formControlName="state"
+                  maxlength="100"
+                  placeholder="Province">
+
+              </div>
+
+
+              <div class="field">
+
+                <label for="city">
+
+                  City
+
+                </label>
+
+                <input
+                  id="city"
+                  type="text"
+                  formControlName="city"
+                  maxlength="100"
+                  placeholder="City">
+
+              </div>
+
+
+              <div class="field">
+
+                <label for="zipcode">
+
+                  Postal Code
+
+                </label>
+
+                <input
+                  id="zipcode"
+                  type="text"
+                  formControlName="zipcode"
+                  maxlength="20">
+
+              </div>
+
+
+              <div class="field full-width">
+
+                <label for="addressLine">
+
+                  Complete Address
+
+                </label>
+
+                <textarea
+                  id="addressLine"
+                  formControlName="addressLine"
+                  maxlength="1000"
+                  rows="3">
+                </textarea>
+
+              </div>
+
+            </div>
+
+            @if (
+              submitted() &&
+              form.controls.address.hasError(
+                'countryRequired'
+              )
+            ) {
+
+              <p class="field-error">
+
+                Country is required when providing
+                address information.
+
+              </p>
+
+            }
+
+          </section>
+
+
+          <!-- SUBMIT BUTTONS -->
+
+          <div class="registration-card">
+
+            <p class="form-notice">
+
+              The student code and registration number
+              will be generated automatically.
+              The account will remain inactive until
+              activation is completed.
+
+            </p>
+
+            <div class="form-actions">
+
+              <button
+                type="button"
+                class="secondary-button"
+                [disabled]="submitting()"
+                (click)="resetForm()">
+
+                Clear Form
+
+              </button>
+
+              <button
+                type="submit"
+                class="primary-button"
+                [disabled]="
+                  submitting() ||
+                  !canCreate() ||
+                  loadingLookups()
+                ">
+
+                @if (submitting()) {
+
+                  Registering student...
+
+                } @else {
+
+                  <i class="ri-user-add-line"></i>
+
+                  Register Student
+
+                }
+
+              </button>
+
+            </div>
+
+          </div>
+
+        </fieldset>
+
+      </form>
+
+    }
+
+  }
+
+</div>

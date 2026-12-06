@@ -25,16 +25,28 @@ import {
   guestGuard,
 } from './shared/guards/guest.guard';
 
+
 export const routes: Routes = [
+
+  // =====================================
+  // LANDING PAGE
+  // =====================================
 
   {
     path: '',
     pathMatch: 'full',
 
     loadComponent: () =>
+
       import('./components/landing/landing')
+
         .then(m => m.Landing),
   },
+
+
+  // =====================================
+  // LOGIN
+  // =====================================
 
   {
     path: 'auth/login',
@@ -42,45 +54,122 @@ export const routes: Routes = [
     canActivate: [guestGuard],
 
     loadComponent: () =>
+
       import('./authentication/login/login')
+
         .then(m => m.Login),
+
+    title: 'Mashalify - Login',
   },
-{
-  path: 'auth/forgot-password',
 
-  loadComponent: () =>
-    import(
-      './authentication/forgot-password/forgot-password'
-    ).then(m => m.ForgotPassword),
 
-  title: 'Mashalify - Forgot Password',
-},
-{
-  path: 'auth/verify-email',
+  // =====================================
+  // FORGOT PASSWORD
+  // =====================================
 
-  loadComponent: () =>
-    import(
-      './authentication/verify-email/verify-email'
-    ).then(m => m.VerifyEmail),
+  {
+    path: 'auth/forgot-password',
 
-  title: 'Mashalify - Verify Email',
-},
-{
-  path: 'auth/reset-password',
+    loadComponent: () =>
 
-  loadComponent: () =>
-    import(
-      './authentication/reset-password/reset-password'
-    ).then(m => m.ResetPassword),
+      import(
 
-  title: 'Mashalify - Reset Password',
-},
+        './authentication/forgot-password/forgot-password'
+
+      ).then(m => m.ForgotPassword),
+
+    title: 'Mashalify - Forgot Password',
+  },
+
+
+  // =====================================
+  // VERIFY EMAIL
+  // =====================================
+
+  {
+    path: 'auth/verify-email',
+
+    loadComponent: () =>
+
+      import(
+
+        './authentication/verify-email/verify-email'
+
+      ).then(m => m.VerifyEmail),
+
+    title: 'Mashalify - Verify Email',
+  },
+
+
+  // =====================================
+  // RESET PASSWORD
+  // =====================================
+
+  {
+    path: 'auth/reset-password',
+
+    loadComponent: () =>
+
+      import(
+
+        './authentication/reset-password/reset-password'
+
+      ).then(m => m.ResetPassword),
+
+    title: 'Mashalify - Reset Password',
+  },
+
+
+  // =====================================
+  // STUDENT ACCOUNT ACTIVATION
+  // =====================================
+
+  {
+    path: 'auth/activate-student',
+
+    loadComponent: () =>
+
+      import(
+
+        './authentication/activate-student/activate-student'
+
+      ).then(m => m.ActivateStudent),
+
+    title: 'Mashalify - Activate Student Account',
+  },
+
+
+  // =====================================
+  // ACCESS DENIED
+  // =====================================
+
+  {
+    path: 'access-denied',
+
+    loadComponent: () =>
+
+      import(
+
+        './shared/authorization/pages/access-denied/access-denied'
+
+      ).then(m => m.AccessDenied),
+
+    title: 'Mashalify - Access Denied',
+  },
+
+
+  // =====================================
+  // PROTECTED APPLICATION
+  // =====================================
+
   {
     path: '',
 
     component: ContentLayout,
 
-    canActivate: [authGuard],
+    canActivate: [
+      authGuard,
+    ],
 
     canActivateChild: [
       authChildGuard,
@@ -89,6 +178,11 @@ export const routes: Routes = [
     children: content,
   },
 
+
+  // =====================================
+  // AUTHENTICATION LAYOUT
+  // =====================================
+
   {
     path: '',
 
@@ -96,6 +190,11 @@ export const routes: Routes = [
 
     children: authen,
   },
+
+
+  // =====================================
+  // PAGE NOT FOUND
+  // =====================================
 
   {
     path: '**',

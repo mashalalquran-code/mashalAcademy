@@ -1,0 +1,789 @@
+<div class="edit-student-page">
+
+  <!-- PAGE HEADER -->
+
+  <div class="page-header">
+
+    <div>
+
+      <h2>Edit Student</h2>
+
+      <p>Update existing student information.</p>
+
+    </div>
+
+    @if (studentId(); as id) {
+
+      <a
+        [routerLink]="[
+          '/student-management/profile',
+          id
+        ]"
+        class="secondary-button">
+
+        <i class="ri-arrow-left-line"></i>
+
+        Back to Profile
+
+      </a>
+
+    }
+
+  </div>
+
+
+  <!-- PERMISSION CHECK -->
+
+  @if (!permissionService.ready()) {
+
+    <div class="message">
+
+      Verifying permissions...
+
+    </div>
+
+  } @else if (!canEdit()) {
+
+    <div class="message error-message">
+
+      You do not have permission to edit students.
+
+    </div>
+
+  } @else if (loading()) {
+
+    <div class="message">
+
+      Loading student information...
+
+    </div>
+
+  } @else if (loadError()) {
+
+    <div class="message error-message">
+
+      <p>{{ loadError() }}</p>
+
+      <button
+        type="button"
+        class="secondary-button"
+        (click)="reload()">
+
+        Try Again
+
+      </button>
+
+    </div>
+
+  } @else if (student(); as s) {
+
+
+    <!-- STUDENT IDENTITY -->
+
+    <section class="edit-card">
+
+      <div class="section-heading">
+
+        <h3>
+
+          {{ s.firstName }} {{ s.lastName }}
+
+        </h3>
+
+        <p>Student account information</p>
+
+      </div>
+
+      <div class="form-grid">
+
+        <div class="readonly-field">
+
+          <span>Student Code</span>
+
+          <strong>{{ s.studentCode }}</strong>
+
+        </div>
+
+        <div class="readonly-field">
+
+          <span>Registration Number</span>
+
+          <strong>{{ s.registrationNumber }}</strong>
+
+        </div>
+
+        <div class="readonly-field">
+
+          <span>Status</span>
+
+          <strong>{{ s.statusName }}</strong>
+
+        </div>
+
+        <div class="readonly-field">
+
+          <span>Email</span>
+
+          <strong>{{ s.email }}</strong>
+
+        </div>
+
+        <div class="readonly-field">
+
+          <span>Username</span>
+
+          <strong>{{ s.username }}</strong>
+
+        </div>
+
+        <div class="readonly-field">
+
+          <span>Account Type</span>
+
+          <strong>
+
+            {{ s.accountType | titlecase }}
+
+          </strong>
+
+        </div>
+
+      </div>
+
+    </section>
+
+
+    <!-- ARCHIVED STUDENT -->
+
+    @if (isArchived()) {
+
+      <div class="message error-message">
+
+        Archived students cannot be edited.
+
+      </div>
+
+    } @else {
+
+
+      <!-- ERROR MESSAGE -->
+
+      @if (saveError()) {
+
+        <div
+          class="message error-message"
+          role="alert">
+
+          {{ saveError() }}
+
+        </div>
+
+      }
+
+
+      <!-- SUCCESS MESSAGE -->
+
+      @if (successMessage()) {
+
+        <div
+          class="message success-message"
+          role="status">
+
+          <strong>{{ successMessage() }}</strong>
+
+          @if (changedFields().length) {
+
+            <p>
+
+              Updated fields:
+
+              {{ changedFields().length }}
+
+            </p>
+
+          }
+
+        </div>
+
+      }
+
+
+      <!-- RELOAD REQUIRED -->
+
+      @if (requiresReload()) {
+
+        <div class="message">
+
+          Reload the latest student information
+          before making additional changes.
+
+          <div class="form-actions">
+
+            <button
+              type="button"
+              class="secondary-button"
+              [disabled]="saving()"
+              (click)="reload()">
+
+              Reload Student
+
+            </button>
+
+            <a
+              [routerLink]="[
+                '/student-management/profile',
+                s.userId
+              ]"
+              class="primary-button">
+
+              View Student Profile
+
+            </a>
+
+          </div>
+
+        </div>
+
+      }
+
+
+      <!-- EDIT FORM -->
+
+      <form
+        [formGroup]="form"
+        (ngSubmit)="saveStudent()"
+        novalidate>
+
+        <fieldset
+          [disabled]="saving() || requiresReload()">
+
+
+          <!-- PERSONAL INFORMATION -->
+
+          <section class="edit-card">
+
+            <div class="section-heading">
+
+              <h3>1. Personal Information</h3>
+
+              <p>Student identity and contact details.</p>
+
+            </div>
+
+            <div class="form-grid">
+
+              <div class="field">
+
+                <label for="firstName">
+
+                  First Name
+                  <span class="required">*</span>
+
+                </label>
+
+                <input
+                  id="firstName"
+                  type="text"
+                  formControlName="firstName"
+                  maxlength="100"
+                  [class.invalid]="isInvalid('firstName')">
+
+                @if (isInvalid('firstName')) {
+
+                  <small class="field-error">
+
+                    {{ fieldError('firstName') }}
+
+                  </small>
+
+                }
+
+              </div>
+
+
+              <div class="field">
+
+                <label for="lastName">Last Name</label>
+
+                <input
+                  id="lastName"
+                  type="text"
+                  formControlName="lastName"
+                  maxlength="100">
+
+              </div>
+
+
+              <div class="field">
+
+                <label for="fatherName">Father Name</label>
+
+                <input
+                  id="fatherName"
+                  type="text"
+                  formControlName="fatherName"
+                  maxlength="100">
+
+              </div>
+
+
+              <div class="field">
+
+                <label for="gender">
+
+                  Gender
+                  <span class="required">*</span>
+
+                </label>
+
+                <select
+                  id="gender"
+                  formControlName="gender"
+                  [class.invalid]="isInvalid('gender')">
+
+                  <option value="">Select gender</option>
+
+                  @for (item of genders(); track item.code) {
+
+                    <option [value]="item.code">
+
+                      {{ item.name }}
+
+                    </option>
+
+                  }
+
+                </select>
+
+                @if (isInvalid('gender')) {
+
+                  <small class="field-error">
+
+                    {{ fieldError('gender') }}
+
+                  </small>
+
+                }
+
+              </div>
+
+
+              <div class="field">
+
+                <label for="dateOfBirth">
+
+                  Date of Birth
+
+                </label>
+
+                <input
+                  id="dateOfBirth"
+                  type="date"
+                  formControlName="dateOfBirth"
+                  [max]="today"
+                  [class.invalid]="
+                    isInvalid('dateOfBirth')
+                  ">
+
+                @if (isInvalid('dateOfBirth')) {
+
+                  <small class="field-error">
+
+                    {{ fieldError('dateOfBirth') }}
+
+                  </small>
+
+                }
+
+              </div>
+
+
+              <div class="field">
+
+                <label for="phone">Phone Number</label>
+
+                <input
+                  id="phone"
+                  type="tel"
+                  formControlName="phone"
+                  maxlength="16"
+                  placeholder="+93700123456"
+                  [class.invalid]="isInvalid('phone')">
+
+                @if (isInvalid('phone')) {
+
+                  <small class="field-error">
+
+                    {{ fieldError('phone') }}
+
+                  </small>
+
+                }
+
+              </div>
+
+            </div>
+
+          </section>
+
+
+          <!-- PREFERENCES -->
+
+          <section class="edit-card">
+
+            <div class="section-heading">
+
+              <h3>2. Student Preferences</h3>
+
+            </div>
+
+            <div class="form-grid">
+
+              <div class="field">
+
+                <label for="preferredLanguage">
+
+                  Preferred Language
+
+                </label>
+
+                <select
+                  id="preferredLanguage"
+                  formControlName="preferredLanguage">
+
+                  @for (
+                    language of languages;
+                    track language.code
+                  ) {
+
+                    <option [value]="language.code">
+
+                      {{ language.name }}
+
+                    </option>
+
+                  }
+
+                </select>
+
+              </div>
+
+
+              <div class="field">
+
+                <label for="timezone">Timezone</label>
+
+                <input
+                  id="timezone"
+                  type="text"
+                  formControlName="timezone"
+                  maxlength="64"
+                  placeholder="Asia/Kabul"
+                  [class.invalid]="isInvalid('timezone')">
+
+                @if (isInvalid('timezone')) {
+
+                  <small class="field-error">
+
+                    {{ fieldError('timezone') }}
+
+                  </small>
+
+                }
+
+              </div>
+
+            </div>
+
+          </section>
+
+
+          <!-- EDUCATIONAL INFORMATION -->
+
+          <section class="edit-card">
+
+            <div class="section-heading">
+
+              <h3>3. Educational Information</h3>
+
+            </div>
+
+            <div class="form-grid">
+
+              <div class="field">
+
+                <label for="educationLevel">
+
+                  Education Level
+
+                </label>
+
+                <input
+                  id="educationLevel"
+                  type="text"
+                  formControlName="educationLevel"
+                  maxlength="50">
+
+              </div>
+
+
+              <div class="field">
+
+                <label for="gradeOrClass">
+
+                  Grade or Class
+
+                </label>
+
+                <input
+                  id="gradeOrClass"
+                  type="text"
+                  formControlName="gradeOrClass"
+                  maxlength="50">
+
+              </div>
+
+
+              <div class="field">
+
+                <label for="schoolName">
+
+                  School Name
+
+                </label>
+
+                <input
+                  id="schoolName"
+                  type="text"
+                  formControlName="schoolName"
+                  maxlength="150">
+
+              </div>
+
+
+              <div class="field full-width">
+
+                <label for="interests">
+
+                  Student Interests
+
+                </label>
+
+                <textarea
+                  id="interests"
+                  formControlName="interests"
+                  maxlength="2000"
+                  rows="4">
+                </textarea>
+
+              </div>
+
+            </div>
+
+          </section>
+
+
+          <!-- EMERGENCY CONTACT -->
+
+          <section class="edit-card">
+
+            <div class="section-heading">
+
+              <h3>4. Emergency Contact</h3>
+
+              <p>
+
+                Complete all three fields or leave
+                all three empty.
+
+              </p>
+
+            </div>
+
+            <div class="form-grid">
+
+              <div class="field">
+
+                <label for="emergencyContactName">
+
+                  Contact Name
+
+                </label>
+
+                <input
+                  id="emergencyContactName"
+                  type="text"
+                  formControlName="emergencyContactName"
+                  maxlength="100">
+
+              </div>
+
+
+              <div class="field">
+
+                <label for="emergencyContactPhone">
+
+                  Contact Phone
+
+                </label>
+
+                <input
+                  id="emergencyContactPhone"
+                  type="tel"
+                  formControlName="emergencyContactPhone"
+                  maxlength="16"
+                  [class.invalid]="
+                    isInvalid('emergencyContactPhone')
+                  ">
+
+                @if (isInvalid('emergencyContactPhone')) {
+
+                  <small class="field-error">
+
+                    {{
+                      fieldError('emergencyContactPhone')
+                    }}
+
+                  </small>
+
+                }
+
+              </div>
+
+
+              <div class="field">
+
+                <label for="emergencyRelationship">
+
+                  Relationship
+
+                </label>
+
+                <input
+                  id="emergencyRelationship"
+                  type="text"
+                  formControlName="emergencyRelationship"
+                  maxlength="50">
+
+              </div>
+
+            </div>
+
+            @if (
+              submitted() &&
+              form.hasError('incompleteEmergencyContact')
+            ) {
+
+              <p class="field-error">
+
+                Complete all emergency contact fields
+                or clear all of them.
+
+              </p>
+
+            }
+
+          </section>
+
+
+          <!-- NOTES -->
+
+          <section class="edit-card">
+
+            <div class="section-heading">
+
+              <h3>5. Student Notes</h3>
+
+            </div>
+
+            <div class="field">
+
+              <label for="notes">
+
+                Administrative Notes
+
+              </label>
+
+              <textarea
+                id="notes"
+                formControlName="notes"
+                maxlength="2000"
+                rows="4">
+              </textarea>
+
+            </div>
+
+          </section>
+
+
+          <!-- FORM ACTIONS -->
+
+          <section class="edit-card">
+
+            <p class="muted">
+
+              Only modified information will be saved.
+              All successful updates are recorded
+              in the student audit history.
+
+            </p>
+
+            <div class="form-actions">
+
+              <a
+                [routerLink]="[
+                  '/student-management/profile',
+                  s.userId
+                ]"
+                class="secondary-button">
+
+                Cancel
+
+              </a>
+
+              <button
+                type="button"
+                class="secondary-button"
+                (click)="resetChanges()"
+                [disabled]="saving() || requiresReload()">
+
+                Reset Changes
+
+              </button>
+
+              <button
+                type="submit"
+                class="primary-button"
+                [disabled]="
+                  saving() ||
+                  !canEdit() ||
+                  requiresReload()
+                ">
+
+                @if (saving()) {
+
+                  Saving Changes...
+
+                } @else {
+
+                  <i class="ri-save-line"></i>
+
+                  Save Changes
+
+                }
+
+              </button>
+
+            </div>
+
+          </section>
+
+        </fieldset>
+
+      </form>
+
+    }
+
+  }
+
+</div>

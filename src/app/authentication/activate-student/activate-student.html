@@ -1,0 +1,364 @@
+
+<div class="activation-page">
+
+  <div class="activation-card">
+
+    <!-- PAGE HEADER -->
+
+    <div class="activation-header">
+
+      <div class="academy-name">
+
+        Mashal Academy
+
+      </div>
+
+      <h2>Activate Student Account</h2>
+
+      <p>
+
+        Welcome to Mashal Academy.
+        Create your password to activate your account.
+
+      </p>
+
+    </div>
+
+
+    <!-- ERROR MESSAGES -->
+
+    @if (errorMessages().length) {
+
+      <div class="error-message" role="alert">
+
+        @for (message of errorMessages(); track $index) {
+
+          <p>{{ message }}</p>
+
+        }
+
+      </div>
+
+    }
+
+
+    <!-- SUCCESSFUL ACTIVATION -->
+
+    @if (activated()) {
+
+      <div class="activation-success">
+
+        <div class="success-icon">
+
+          <i class="ri-checkbox-circle-line"></i>
+
+        </div>
+
+        <h3>Account Activated</h3>
+
+        <p>{{ successMessage() }}</p>
+
+        <p>
+
+          You can now sign in using your
+          registered email or username and
+          your new password.
+
+        </p>
+
+        <a
+
+          routerLink="/auth/login"
+
+          class="primary-button">
+
+          Continue to Login
+
+        </a>
+
+      </div>
+
+    } @else if (validInvitation()) {
+
+
+      <!-- PASSWORD FORM -->
+
+      <form
+
+        [formGroup]="form"
+
+        (ngSubmit)="activateAccount()"
+
+        novalidate>
+
+        <fieldset [disabled]="submitting()">
+
+
+          <!-- NEW PASSWORD -->
+
+          <div class="form-field">
+
+            <label for="password">
+
+              New Password
+
+            </label>
+
+            <div class="password-input">
+
+              <input
+
+                id="password"
+
+                [type]="showPassword()
+                  ? 'text'
+                  : 'password'"
+
+                formControlName="password"
+
+                autocomplete="new-password"
+
+                maxlength="128"
+
+                placeholder="Enter your new password"
+
+                [class.invalid]="isInvalid('password')">
+
+              <button
+
+                type="button"
+
+                class="password-toggle"
+
+                [attr.aria-label]="showPassword()
+                  ? 'Hide password'
+                  : 'Show password'"
+
+                (click)="togglePassword()">
+
+                <i
+
+                  [class]="showPassword()
+                    ? 'ri-eye-off-line'
+                    : 'ri-eye-line'">
+
+                </i>
+
+              </button>
+
+            </div>
+
+            @if (isInvalid('password')) {
+
+              <small class="field-error">
+
+                @if (form.controls.password.hasError('required')) {
+
+                  Password is required.
+
+                } @else if (form.controls.password.hasError('minlength')) {
+
+                  Password must contain at least 12 characters.
+
+                } @else if (form.controls.password.hasError('maxlength')) {
+
+                  Password cannot exceed 128 characters.
+
+                } @else {
+
+                  Enter a valid password.
+
+                }
+
+              </small>
+
+            }
+
+          </div>
+
+
+          <!-- CONFIRM PASSWORD -->
+
+          <div class="form-field">
+
+            <label for="confirmPassword">
+
+              Confirm Password
+
+            </label>
+
+            <div class="password-input">
+
+              <input
+
+                id="confirmPassword"
+
+                [type]="showConfirmPassword()
+                  ? 'text'
+                  : 'password'"
+
+                formControlName="confirmPassword"
+
+                autocomplete="new-password"
+
+                maxlength="128"
+
+                placeholder="Confirm your password"
+
+                [class.invalid]="
+                  isInvalid('confirmPassword') ||
+                  (
+                    submitted() &&
+                    form.hasError('passwordMismatch')
+                  )
+                ">
+
+              <button
+
+                type="button"
+
+                class="password-toggle"
+
+                [attr.aria-label]="showConfirmPassword()
+                  ? 'Hide confirmation password'
+                  : 'Show confirmation password'"
+
+                (click)="toggleConfirmPassword()">
+
+                <i
+
+                  [class]="showConfirmPassword()
+                    ? 'ri-eye-off-line'
+                    : 'ri-eye-line'">
+
+                </i>
+
+              </button>
+
+            </div>
+
+            @if (
+              isInvalid('confirmPassword') &&
+              form.controls.confirmPassword.hasError('required')
+            ) {
+
+              <small class="field-error">
+
+                Confirm your password.
+
+              </small>
+
+            }
+
+            @if (
+
+              form.hasError('passwordMismatch') &&
+
+              (
+
+                submitted() ||
+
+                form.controls.confirmPassword.touched
+
+              )
+
+            ) {
+
+              <small class="field-error">
+
+                Passwords do not match.
+
+              </small>
+
+            }
+
+          </div>
+
+
+          <!-- PASSWORD REQUIREMENTS -->
+
+          <div class="password-requirements">
+
+            <h4>Password Requirements</h4>
+
+            <p>
+
+              Use a strong, unique password with
+              at least 12 characters.
+
+            </p>
+
+            <p>
+
+              Do not reuse passwords from other websites.
+
+            </p>
+
+          </div>
+
+
+          <!-- SUBMIT BUTTON -->
+
+          <button
+
+            type="submit"
+
+            class="primary-button"
+
+            [disabled]="submitting()">
+
+            @if (submitting()) {
+
+              Activating account...
+
+            } @else {
+
+              Activate My Account
+
+            }
+
+          </button>
+
+        </fieldset>
+
+      </form>
+
+    } @else {
+
+      <!-- INVALID INVITATION -->
+
+      <div class="invalid-invitation">
+
+        <h3>Invitation Unavailable</h3>
+
+        <p>
+
+          Open your original invitation email
+          or contact Mashal Academy to request
+          a new invitation.
+
+        </p>
+
+        <a
+
+          routerLink="/auth/login"
+
+          class="primary-button">
+
+          Back to Login
+
+        </a>
+
+      </div>
+
+    }
+
+    <div class="activation-footer">
+
+      Mashal Academy — Online Education
+
+    </div>
+
+  </div>
+
+</div>

@@ -1,0 +1,461 @@
+// =====================================
+// STUDENT LIFECYCLE
+// GLOBAL ACADEMY THEME SUPPORT
+// =====================================
+
+:host {
+  display: block;
+  min-width: 0;
+  color: var(--academy-text);
+}
+
+
+// =====================================
+// ACTION BUTTONS
+// =====================================
+
+.lifecycle-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.lifecycle-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+
+  min-height: 38px;
+  padding: 9px 15px;
+
+  border: 1px solid var(--academy-border);
+  border-radius: var(--academy-radius-sm);
+
+  background-color: var(--academy-surface);
+  color: var(--academy-text);
+
+  font-size: 13px;
+  font-weight: 500;
+
+  cursor: pointer;
+  transition: var(--academy-transition);
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &:not(:disabled):hover {
+    filter: brightness(0.95);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--academy-primary);
+    outline-offset: 3px;
+  }
+}
+
+
+// =====================================
+// BUTTON COLORS
+// =====================================
+
+.warning-button {
+  background-color: var(--academy-warning-bg);
+  color: var(--academy-warning);
+  border-color: var(--academy-warning-border);
+}
+
+.success-button {
+  background-color: var(--academy-success-bg);
+  color: var(--academy-success);
+  border-color: var(--academy-success-border);
+}
+
+.danger-button {
+  background-color: var(--academy-danger-bg);
+  color: var(--academy-danger);
+  border-color: var(--academy-danger-border);
+}
+
+.secondary-button {
+  background-color: var(--academy-surface);
+  color: var(--academy-text);
+  border-color: var(--academy-border);
+
+  &:not(:disabled):hover {
+    background-color: var(--academy-surface-hover);
+  }
+}
+
+
+// =====================================
+// CONFIRMATION DIALOG
+// =====================================
+
+.lifecycle-dialog {
+  position: fixed;
+  inset: 0;
+
+  width: min(540px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+
+  margin: auto;
+  padding: 0;
+
+  overflow-y: auto;
+
+  background-color: var(--academy-surface);
+  color: var(--academy-text);
+
+  border: 1px solid var(--academy-border);
+  border-radius: var(--academy-radius-lg);
+
+  box-shadow: var(--academy-shadow);
+
+  &::backdrop {
+    background-color: rgb(0 0 0 / 55%);
+  }
+}
+
+
+// =====================================
+// DIALOG HEADER
+// =====================================
+
+.dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+
+  padding: 22px;
+
+  border-bottom: 1px solid var(--academy-border);
+
+  h3 {
+    margin: 0 0 6px;
+
+    color: var(--academy-heading);
+
+    font-size: 19px;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0;
+
+    color: var(--academy-muted);
+
+    font-size: 13px;
+  }
+}
+
+.close-button {
+  display: grid;
+  place-items: center;
+
+  width: 34px;
+  height: 34px;
+
+  background-color: var(--academy-surface-secondary);
+  color: var(--academy-text);
+
+  border: 1px solid var(--academy-border);
+  border-radius: var(--academy-radius-sm);
+
+  font-size: 19px;
+
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+
+// =====================================
+// DIALOG BODY
+// =====================================
+
+.dialog-body {
+  padding: 22px;
+}
+
+
+// =====================================
+// STUDENT INFORMATION
+// =====================================
+
+.student-information {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+
+  padding: 16px;
+  margin-bottom: 18px;
+
+  background-color: var(--academy-surface-secondary);
+
+  border: 1px solid var(--academy-border);
+  border-radius: var(--academy-radius-md);
+
+  span {
+    color: var(--academy-muted);
+    font-size: 12px;
+  }
+
+  strong {
+    color: var(--academy-heading);
+
+    font-size: 13px;
+    font-weight: 600;
+
+    overflow-wrap: anywhere;
+  }
+}
+
+
+// =====================================
+// OPERATION NOTICE
+// =====================================
+
+.operation-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+
+  padding: 14px;
+  margin-bottom: 18px;
+
+  border: 1px solid var(--academy-info-border);
+  border-radius: var(--academy-radius-md);
+
+  background-color: var(--academy-info-bg);
+  color: var(--academy-info);
+
+  i {
+    font-size: 19px;
+    flex-shrink: 0;
+  }
+
+  p {
+    font-size: 13px;
+    line-height: 1.7;
+    color: inherit;
+    margin: 0;
+  }
+
+  &[data-action='suspend'] {
+    background-color: var(--academy-warning-bg);
+    color: var(--academy-warning);
+    border-color: var(--academy-warning-border);
+  }
+
+  &[data-action='reactivate'] {
+    background-color: var(--academy-success-bg);
+    color: var(--academy-success);
+    border-color: var(--academy-success-border);
+  }
+
+  &[data-action='archive'] {
+    background-color: var(--academy-danger-bg);
+    color: var(--academy-danger);
+    border-color: var(--academy-danger-border);
+  }
+}
+
+.archive-notice {
+  margin-bottom: 18px;
+
+  color: var(--academy-danger);
+
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.7;
+}
+
+
+// =====================================
+// REASON FIELD
+// =====================================
+
+.reason-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  label {
+    color: var(--academy-heading);
+
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  textarea {
+    box-sizing: border-box;
+
+    width: 100%;
+    min-height: 110px;
+    padding: 12px;
+
+    resize: vertical;
+
+    background-color: var(--academy-input-bg);
+    color: var(--academy-input-text);
+
+    border: 1px solid var(--academy-input-border);
+    border-radius: var(--academy-radius-sm);
+
+    font-size: 13px;
+    line-height: 1.6;
+
+    &::placeholder {
+      color: var(--academy-input-placeholder);
+      opacity: 1;
+    }
+
+    &:focus {
+      outline: 2px solid var(--academy-primary);
+      outline-offset: 1px;
+    }
+
+    &.invalid {
+      border-color: var(--academy-danger);
+    }
+
+    &:read-only {
+      background-color: var(--academy-input-disabled);
+      cursor: not-allowed;
+    }
+  }
+}
+
+.required {
+  color: var(--academy-danger);
+}
+
+.field-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+
+  small {
+    color: var(--academy-muted);
+    font-size: 12px;
+  }
+}
+
+
+// =====================================
+// ERROR MESSAGE
+// =====================================
+
+.error-message {
+  padding: 14px;
+  margin-top: 16px;
+
+  background-color: var(--academy-danger-bg);
+  color: var(--academy-danger);
+
+  border: 1px solid var(--academy-danger-border);
+  border-radius: var(--academy-radius-md);
+
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+
+// =====================================
+// DIALOG FOOTER
+// =====================================
+
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  padding: 18px 22px;
+
+  background-color: var(--academy-surface-secondary);
+
+  border-top: 1px solid var(--academy-border);
+}
+
+
+// =====================================
+// LOADING STATE
+// =====================================
+
+.loading-spinner {
+  display: inline-block;
+
+  width: 17px;
+  height: 17px;
+
+  border: 2px solid transparent;
+  border-top-color: currentColor;
+  border-inline-end-color: currentColor;
+  border-radius: 50%;
+
+  animation: lifecycle-spin 0.8s linear infinite;
+}
+
+@keyframes lifecycle-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+
+// =====================================
+// RESPONSIVE DESIGN
+// =====================================
+
+@media (max-width: 480px) {
+
+  .dialog-header,
+  .dialog-body,
+  .dialog-footer {
+    padding: 16px;
+  }
+
+  .dialog-footer {
+    flex-direction: column;
+
+    button {
+      width: 100%;
+    }
+  }
+
+  .lifecycle-actions {
+    gap: 7px;
+  }
+
+  .student-information {
+    grid-template-columns: 1fr;
+    gap: 6px;
+
+    strong {
+      margin-bottom: 8px;
+    }
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .loading-spinner {
+    animation: none;
+  }
+
+  .lifecycle-button {
+    transition: none;
+  }
+
+}

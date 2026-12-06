@@ -1,0 +1,619 @@
+<div class="student-profile">
+
+  <!-- PAGE HEADER -->
+
+  <div class="page-header">
+
+    <div>
+
+      <h2>Student Profile</h2>
+
+      <p>
+
+        Personal, academic and account information.
+
+      </p>
+
+    </div>
+
+    <div class="header-actions">
+
+      <a
+        routerLink="/student-management/list"
+        class="secondary-button">
+
+        <i class="ri-arrow-left-line"></i>
+
+        Back to Students
+
+      </a>
+@if (canEdit()) {
+
+  @if (student(); as s) {
+
+    <a
+      [routerLink]="[
+        '/student-management/edit',
+        s.userId
+      ]"
+      class="primary-button">
+
+      <i class="ri-edit-line"></i>
+
+      Edit Student
+
+    </a>
+<!-- STUDENT LIFECYCLE ACTIONS -->
+
+@if (student(); as s) {
+
+  <app-student-lifecycle
+
+    [student]="s"
+
+    (statusChanged)="refresh()">
+
+  </app-student-lifecycle>
+
+}
+  }
+
+}
+      @if (canRead()) {
+
+        <button
+          type="button"
+          class="secondary-button"
+          [disabled]="loading()"
+          (click)="refresh()">
+
+          <i class="ri-refresh-line"></i>
+
+          Refresh
+
+        </button>
+
+      }
+
+    </div>
+
+  </div>
+
+
+  @if (!permissionService.ready()) {
+
+    <div class="message">
+
+      Unable to verify permissions, or permissions
+      are still loading.
+
+    </div>
+
+  } @else if (!canRead()) {
+
+    <div class="message error-message">
+
+      You do not have permission to view this profile.
+
+    </div>
+
+  } @else if (loading()) {
+
+    <div class="message">
+
+      Loading student information...
+
+    </div>
+
+  } @else if (error()) {
+
+    <div class="message error-message">
+
+      {{ error() }}
+
+    </div>
+
+  } @else if (student(); as s) {
+
+
+    <!-- PROFILE HEADER -->
+
+    <section class="profile-card profile-header">
+
+      <div class="profile-avatar">
+
+        {{ initials() }}
+
+      </div>
+
+      <div class="profile-identity">
+
+        <h2>{{ fullName() }}</h2>
+
+        <p>{{ s.email }}</p>
+
+        <div class="profile-badges">
+
+          <span
+            class="status-badge"
+            [attr.data-status]="s.status">
+
+            {{ s.statusName }}
+
+          </span>
+
+          <span class="status-badge">
+
+            {{ s.accountType | titlecase }}
+
+          </span>
+
+          @if (s.emailVerifiedAt) {
+
+            <span
+              class="status-badge"
+              data-status="active">
+
+              <i class="ri-verified-badge-line"></i>
+
+              Email Verified
+
+            </span>
+
+          } @else {
+
+            <span
+              class="status-badge"
+              data-status="pending">
+
+              Email Unverified
+
+            </span>
+
+          }
+
+        </div>
+
+      </div>
+
+      <div class="student-code">
+
+        <span>Student Code</span>
+
+        <strong>{{ s.studentCode }}</strong>
+
+      </div>
+
+    </section>
+
+
+    <div class="profile-grid">
+
+
+      <!-- PERSONAL INFORMATION -->
+
+      <section class="profile-card">
+
+        <h3>
+
+          <i class="ri-user-line"></i>
+
+          Personal Information
+
+        </h3>
+
+        <dl class="details-grid">
+
+          <div>
+            <dt>First Name</dt>
+            <dd>{{ s.firstName }}</dd>
+          </div>
+
+          <div>
+            <dt>Last Name</dt>
+            <dd>{{ s.lastName || '—' }}</dd>
+          </div>
+
+          <div>
+            <dt>Father Name</dt>
+            <dd>{{ s.fatherName || '—' }}</dd>
+          </div>
+
+          <div>
+            <dt>Gender</dt>
+            <dd>{{ s.genderName }}</dd>
+          </div>
+
+          <div>
+            <dt>Date of Birth</dt>
+            <dd>{{ s.dateOfBirth || '—' }}</dd>
+          </div>
+
+          <div>
+            <dt>Phone Number</dt>
+            <dd>{{ s.phone || '—' }}</dd>
+          </div>
+
+          <div>
+            <dt>Preferred Language</dt>
+            <dd>
+
+              {{ getLanguageName(s.preferredLanguage) }}
+
+            </dd>
+          </div>
+
+          <div>
+            <dt>Timezone</dt>
+            <dd>{{ s.timezone }}</dd>
+          </div>
+
+        </dl>
+
+      </section>
+
+
+      <!-- ACCOUNT INFORMATION -->
+
+      <section class="profile-card">
+
+        <h3>
+
+          <i class="ri-shield-user-line"></i>
+
+          Account Information
+
+        </h3>
+
+        <dl class="details-grid">
+
+          <div>
+            <dt>Account Type</dt>
+            <dd>{{ s.accountType | titlecase }}</dd>
+          </div>
+
+          <div>
+            <dt>Registration Number</dt>
+            <dd>{{ s.registrationNumber }}</dd>
+          </div>
+
+          <div>
+            <dt>Account Name</dt>
+            <dd>{{ s.accountName || '—' }}</dd>
+          </div>
+
+          <div>
+            <dt>Username</dt>
+            <dd>{{ s.username }}</dd>
+          </div>
+
+          <div class="full-width">
+            <dt>Email Address</dt>
+            <dd>{{ s.email }}</dd>
+          </div>
+
+          <div>
+            <dt>Login Status</dt>
+            <dd>
+
+              <span
+                class="status-badge"
+                [attr.data-status]="
+                  s.isActive
+                    ? 'active'
+                    : 'inactive'
+                ">
+
+                {{ s.isActive ? 'Enabled' : 'Disabled' }}
+
+              </span>
+
+            </dd>
+          </div>
+
+          <div>
+            <dt>Account Status</dt>
+            <dd>
+
+              {{ s.accountActive ? 'Active' : 'Inactive' }}
+
+            </dd>
+          </div>
+
+          <div>
+            <dt>Email Verified</dt>
+            <dd>
+
+              {{
+                s.emailVerifiedAt
+                  ? (s.emailVerifiedAt | date:'medium')
+                  : 'Not verified'
+              }}
+
+            </dd>
+          </div>
+
+          <div>
+            <dt>Student Status</dt>
+            <dd>{{ s.statusName }}</dd>
+          </div>
+
+          <div class="full-width">
+            <dt>Account Notes</dt>
+            <dd class="multiline">
+
+              {{ s.accountNotes || '—' }}
+
+            </dd>
+          </div>
+
+        </dl>
+
+      </section>
+
+
+      <!-- ACADEMIC INFORMATION -->
+
+      <section class="profile-card">
+
+        <h3>
+
+          <i class="ri-graduation-cap-line"></i>
+
+          Academic Information
+
+        </h3>
+
+        <dl class="details-grid">
+
+          <div>
+            <dt>Education Level</dt>
+            <dd>{{ s.educationLevel || '—' }}</dd>
+          </div>
+
+          <div>
+            <dt>Grade or Class</dt>
+            <dd>{{ s.gradeOrClass || '—' }}</dd>
+          </div>
+
+          <div class="full-width">
+            <dt>School Name</dt>
+            <dd>{{ s.schoolName || '—' }}</dd>
+          </div>
+
+          <div class="full-width">
+            <dt>Student Interests</dt>
+            <dd class="multiline">
+
+              {{ s.interests || '—' }}
+
+            </dd>
+          </div>
+
+          <div class="full-width">
+            <dt>Educational Notes</dt>
+            <dd class="multiline">
+
+              {{ s.notes || '—' }}
+
+            </dd>
+          </div>
+
+        </dl>
+
+      </section>
+
+
+      <!-- EMERGENCY CONTACT -->
+
+      <section class="profile-card">
+
+        <h3>
+
+          <i class="ri-contacts-book-line"></i>
+
+          Emergency Contact
+
+        </h3>
+
+        <dl class="details-grid">
+
+          <div>
+            <dt>Contact Name</dt>
+            <dd>{{ s.emergencyContactName || '—' }}</dd>
+          </div>
+
+          <div>
+            <dt>Contact Phone</dt>
+            <dd>{{ s.emergencyContactPhone || '—' }}</dd>
+          </div>
+
+          <div>
+            <dt>Relationship</dt>
+            <dd>{{ s.emergencyRelationship || '—' }}</dd>
+          </div>
+
+        </dl>
+
+      </section>
+
+
+      <!-- ADDRESS INFORMATION -->
+
+      <section class="profile-card">
+
+        <h3>
+
+          <i class="ri-map-pin-line"></i>
+
+          Address Information
+
+        </h3>
+
+        @for (address of s.addresses; track address.id) {
+
+          <div class="address-block">
+
+            <div class="address-heading">
+
+              <strong>
+
+                {{ address.kind | titlecase }} Address
+
+              </strong>
+
+              @if (address.isPrimary) {
+
+                <span class="status-badge">
+
+                  Primary
+
+                </span>
+
+              }
+
+            </div>
+
+            <dl class="details-grid">
+
+              <div>
+                <dt>Country</dt>
+                <dd>{{ address.country }}</dd>
+              </div>
+
+              <div>
+                <dt>Province or State</dt>
+                <dd>{{ address.state || '—' }}</dd>
+              </div>
+
+              <div>
+                <dt>City</dt>
+                <dd>{{ address.city || '—' }}</dd>
+              </div>
+
+              <div>
+                <dt>Postal Code</dt>
+                <dd>{{ address.zipcode || '—' }}</dd>
+              </div>
+
+              <div class="full-width">
+                <dt>Complete Address</dt>
+                <dd class="multiline">
+
+                  {{ address.addressLine || '—' }}
+
+                </dd>
+              </div>
+
+            </dl>
+
+          </div>
+
+        } @empty {
+
+          <p class="muted">
+
+            No address information available.
+
+          </p>
+
+        }
+
+      </section>
+
+
+      <!-- INVITATION STATUS -->
+
+      <section class="profile-card">
+
+        <h3>
+
+          <i class="ri-mail-send-line"></i>
+
+          Account Invitation
+
+        </h3>
+
+        <dl class="details-grid">
+
+          <div>
+            <dt>Invitation Status</dt>
+            <dd>
+
+              <span
+                class="status-badge"
+                [attr.data-status]="s.invitationStatus">
+
+                {{ s.invitationStatus | titlecase }}
+
+              </span>
+
+            </dd>
+          </div>
+
+          <div>
+            <dt>Expires At</dt>
+            <dd>
+
+              {{
+                s.invitationExpiresAt
+                  ? (s.invitationExpiresAt | date:'medium')
+                  : '—'
+              }}
+
+            </dd>
+          </div>
+
+        </dl>
+
+      </section>
+
+
+      <!-- REGISTRATION HISTORY -->
+
+      <section class="profile-card full-width">
+
+        <h3>
+
+          <i class="ri-history-line"></i>
+
+          Registration Information
+
+        </h3>
+
+        <dl class="details-grid">
+
+          <div>
+            <dt>Registered By</dt>
+            <dd>{{ s.createdByUsername || '—' }}</dd>
+          </div>
+
+          <div>
+            <dt>Registration Source</dt>
+            <dd>{{ s.registrationSource | titlecase }}</dd>
+          </div>
+
+          <div>
+            <dt>Join Date</dt>
+            <dd>{{ s.joinDate }}</dd>
+          </div>
+
+          <div>
+            <dt>Created At</dt>
+            <dd>{{ s.createdAt | date:'medium' }}</dd>
+          </div>
+
+          <div>
+            <dt>Last Updated</dt>
+            <dd>{{ s.updatedAt | date:'medium' }}</dd>
+          </div>
+
+        </dl>
+
+      </section>
+
+    </div>
+
+  }
+
+</div>

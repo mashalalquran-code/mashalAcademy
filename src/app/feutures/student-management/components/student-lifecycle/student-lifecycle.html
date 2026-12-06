@@ -1,0 +1,279 @@
+@if (hasActions()) {
+
+  <div class="lifecycle-actions">
+
+    @if (canSuspend()) {
+
+      <button
+        type="button"
+        class="lifecycle-button warning-button"
+        [disabled]="submitting() || requiresReload()"
+        (click)="openDialog('suspend')">
+
+        <i class="ri-pause-circle-line"></i>
+        Suspend
+
+      </button>
+
+    }
+
+    @if (canReactivate()) {
+
+      <button
+        type="button"
+        class="lifecycle-button success-button"
+        [disabled]="submitting() || requiresReload()"
+        (click)="openDialog('reactivate')">
+
+        <i class="ri-play-circle-line"></i>
+        Reactivate
+
+      </button>
+
+    }
+
+    @if (canArchive()) {
+
+      <button
+        type="button"
+        class="lifecycle-button danger-button"
+        [disabled]="submitting() || requiresReload()"
+        (click)="openDialog('archive')">
+
+        <i class="ri-archive-line"></i>
+        Archive
+
+      </button>
+
+    }
+
+  </div>
+
+}
+
+@if (requiresReload() && !selectedAction()) {
+
+  <button
+    type="button"
+    class="lifecycle-button secondary-button"
+    (click)="reloadStudent()">
+
+    Reload Student
+
+  </button>
+
+}
+
+
+<!-- CONFIRMATION DIALOG -->
+
+<dialog
+  #lifecycleDialog
+  class="lifecycle-dialog"
+  aria-labelledby="lifecycle-title"
+  (cancel)="onDialogCancel($event)">
+
+  @if (actionConfig(); as config) {
+
+    <div class="dialog-header">
+
+      <div>
+
+        <h3 id="lifecycle-title">
+          {{ config.title }}
+        </h3>
+
+        <p>
+          Confirm student account operation.
+        </p>
+
+      </div>
+
+      <button
+        type="button"
+        class="close-button"
+        aria-label="Close confirmation"
+        [disabled]="submitting()"
+        (click)="closeDialog()">
+
+        <i class="ri-close-line"></i>
+
+      </button>
+
+    </div>
+
+
+    <!-- NATIVE FORM SUBMISSION -->
+
+    <form
+      (submit)="$event.preventDefault(); confirmAction()"
+      novalidate>
+
+      <div class="dialog-body">
+
+        <!-- STUDENT INFORMATION -->
+
+        <div class="student-information">
+
+          <span>Student Name</span>
+          <strong>{{ studentName() }}</strong>
+
+          <span>Student Code</span>
+          <strong>{{ student().studentCode }}</strong>
+
+          <span>Current Status</span>
+          <strong>{{ student().statusName }}</strong>
+
+        </div>
+
+
+        <!-- ACTION DESCRIPTION -->
+
+        <div
+          class="operation-notice"
+          [attr.data-action]="selectedAction()">
+
+          <i class="ri-information-line"></i>
+
+          <p>{{ config.description }}</p>
+
+        </div>
+
+
+        @if (selectedAction() === 'archive') {
+
+          <div class="archive-notice">
+
+            Archived accounts cannot be reactivated
+            using the normal Reactivate operation.
+
+          </div>
+
+        }
+
+
+        <!-- REASON FIELD -->
+
+        <div class="reason-field">
+
+          <label for="lifecycle-reason">
+
+            Reason
+
+            <span class="required">*</span>
+
+          </label>
+
+          <textarea
+            id="lifecycle-reason"
+            [formControl]="reason"
+            [readOnly]="submitting() || requiresReload()"
+            rows="5"
+            maxlength="500"
+            placeholder="Enter the reason for this operation"
+            [class.invalid]="
+              submitted() &&
+              (
+                reason.invalid ||
+                reason.value.trim().length < 5
+              )
+            ">
+          </textarea>
+
+          <div class="field-footer">
+
+            <small>
+              Minimum 5 characters.
+            </small>
+
+            <small>
+              {{ reason.value.length }}/500
+            </small>
+
+          </div>
+
+        </div>
+
+
+        <!-- ERROR MESSAGE -->
+
+        @if (error()) {
+
+          <div
+            class="error-message"
+            role="alert">
+
+            {{ error() }}
+
+          </div>
+
+        }
+
+      </div>
+
+
+      <!-- DIALOG FOOTER -->
+
+      <div class="dialog-footer">
+
+        <button
+          type="button"
+          class="lifecycle-button secondary-button"
+          [disabled]="submitting()"
+          (click)="closeDialog()">
+
+          Cancel
+
+        </button>
+
+
+        @if (requiresReload()) {
+
+          <button
+            type="button"
+            class="lifecycle-button secondary-button"
+            [disabled]="submitting()"
+            (click)="reloadStudent()">
+
+            Reload Student
+
+          </button>
+
+        } @else {
+
+          <button
+            type="submit"
+            class="lifecycle-button"
+            [class.warning-button]="
+              selectedAction() === 'suspend'
+            "
+            [class.success-button]="
+              selectedAction() === 'reactivate'
+            "
+            [class.danger-button]="
+              selectedAction() === 'archive'
+            "
+            [disabled]="submitting()">
+
+            @if (submitting()) {
+
+              <span class="loading-spinner"></span>
+              Processing...
+
+            } @else {
+
+              {{ config.buttonText }}
+
+            }
+
+          </button>
+
+        }
+
+      </div>
+
+    </form>
+
+  }
+
+</dialog>

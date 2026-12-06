@@ -1,8 +1,11 @@
-import { Injectable, OnDestroy, effect, inject } from '@angular/core';
+import { Injectable, OnDestroy, effect, inject, untracked } from '@angular/core';
 import { Subject, BehaviorSubject, fromEvent, debounceTime, takeUntil, filter } from 'rxjs';
 import { Router, NavigationEnd } from '@angular/router';
 import { AcademyAuthService } from './academy-auth.service';
 import type { UserRole } from '../models/auth.model';
+import { PermissionService } from '../authorization/services/permission.service';
+import { PERMISSIONS } from '../authorization/constants/permissions.constants';
+import type { PermissionCode } from '../authorization/constants/permissions.constants';
 
 export interface Menu {
   headTitle?: string;
@@ -19,11 +22,14 @@ export interface Menu {
   target?: boolean;
   dirchange?: boolean;
   roles?: UserRole[];
+  permissions?: readonly PermissionCode[];
+  permissionMode?: 'all' | 'any';
 }
 
 @Injectable({ providedIn: 'root' })
 export class NavService implements OnDestroy {
   private readonly academyAuth = inject(AcademyAuthService);
+  private readonly permissionService = inject(PermissionService);
   private readonly unsubscriber = new Subject<void>();
 
   public screenWidth = new BehaviorSubject<number>(window.innerWidth);
@@ -44,9 +50,17 @@ export class NavService implements OnDestroy {
   constructor(private router: Router) {
     effect(() => {
       const role = this.academyAuth.role();
-      const menus = role ? this.filterMenuByRole(this.allMenus, role) : [];
-      this.MENUITEMS = menus;
-      this.items.next(menus);
+      // Read permission signals even when the current menu is role-only.
+      const ready = this.permissionService.ready();
+      const granted = new Set(ready ? this.permissionService.permissionCodes() : []);
+      const menus = role
+        ? this.filterSections(this.allMenus, role, granted)
+        : [];
+
+      untracked(() => {
+        this.MENUITEMS = menus;
+        this.items.next(menus);
+      });
     });
 
     fromEvent(window, 'resize')
@@ -84,20 +98,71 @@ export class NavService implements OnDestroy {
     this.screenWidth.next(width);
   }
 
-  private filterMenuByRole(
+  // Filter each original section independently so an empty heading
+  // cannot accidentally become attached to the following section.
+  private filterSections(
     menus: Menu[],
     role: UserRole,
+    granted: ReadonlySet<string>,
+  ): Menu[] {
+    const result: Menu[] = [];
+    let index = 0;
+
+    while (index < menus.length) {
+      const item = menus[index];
+      if (!item) break;
+
+      if (!item.headTitle) {
+        result.push(...this.filterMenus([item], role, granted));
+        index++;
+        continue;
+      }
+
+      let end = index + 1;
+      while (end < menus.length && !menus[end]?.headTitle) {
+        end++;
+      }
+
+      const children = this.filterMenus(
+        menus.slice(index + 1, end), role, granted,
+      );
+      if (children.length) {
+        result.push(...this.filterMenus([item], role, granted));
+        result.push(...children);
+      }
+      index = end;
+    }
+
+    return result;
+  }
+
+  private filterMenus(
+    menus: Menu[],
+    role: UserRole,
+    granted: ReadonlySet<string>,
     inheritedAccess = false,
   ): Menu[] {
     return menus.flatMap(menu => {
-      const allowed = menu.roles
-        ? menu.roles.includes(role)
+      const hasRolePolicy = menu.roles !== undefined;
+      const hasPermissionPolicy = menu.permissions !== undefined;
+
+      // Explicit policies are ANDed; unconfigured children inherit access.
+      const roleAllowed = !hasRolePolicy || menu.roles!.includes(role);
+      const permissionAllowed = !hasPermissionPolicy || (
+        menu.permissions!.length > 0 && (
+          menu.permissionMode === 'any'
+            ? menu.permissions!.some(code => granted.has(code))
+            : menu.permissions!.every(code => granted.has(code))
+        )
+      );
+      const allowed = hasRolePolicy || hasPermissionPolicy
+        ? roleAllowed && permissionAllowed
         : inheritedAccess;
 
       if (!allowed) return [];
       if (!menu.children) return [{ ...menu }];
 
-      const children = this.filterMenuByRole(menu.children, role, allowed);
+      const children = this.filterMenus(menu.children, role, granted, allowed);
       return children.length ? [{ ...menu, children }] : [];
     });
   }
@@ -127,12 +192,7 @@ export class NavService implements OnDestroy {
       type: 'link',
       dirchange: false,
     },
-    {
-      path: '/dashboards/admin/create-student',
-      title: 'Create Student',
-      type: 'link',
-      dirchange: false,
-    },
+
      {
   path: '/dashboards/admin/security',
 
@@ -195,6 +255,115 @@ export class NavService implements OnDestroy {
           dirchange: false
         },
   ]},
+    // Shared staff registration: independent of dashboard roles.
+   {
+  headTitle: 'Student Management',
+
+  permissions: [
+
+    PERMISSIONS.STUDENTS.READ,
+
+    PERMISSIONS.STUDENTS.CREATE,
+
+  ],
+
+  permissionMode: 'any',
+
+},
+
+{
+
+  title: 'Student Management',
+
+  type: 'sub',
+
+  icon: `<svg
+    xmlns="http://www.w3.org/2000/svg"
+    class="side-menu__icon"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.8">
+
+    <circle cx="9" cy="7" r="3"/>
+
+    <path d="M3 20v-2a6 6 0 0 1 12 0v2M19 8v6m-3-3h6"/>
+
+  </svg>`,
+
+  active: false,
+
+  selected: false,
+
+  dirchange: false,
+
+  permissions: [
+
+    PERMISSIONS.STUDENTS.READ,
+
+    PERMISSIONS.STUDENTS.CREATE,
+
+  ],
+
+  permissionMode: 'any',
+
+  children: [
+
+    // =================================
+    // ALL STUDENTS
+    // =================================
+
+    {
+
+      path: '/student-management/list',
+
+      title: 'All Students',
+
+      type: 'link',
+
+      dirchange: false,
+
+      permissions: [
+
+        PERMISSIONS.STUDENTS.READ,
+
+      ],
+
+    },
+
+
+    // =================================
+    // CREATE STUDENT
+    // =================================
+
+    {
+
+      path: '/student-management/create',
+
+      title: 'Create Student',
+
+      type: 'link',
+
+      dirchange: false,
+
+      permissions: [
+
+        PERMISSIONS.STUDENTS.CREATE,
+
+        PERMISSIONS.ACCOUNTS.CREATE,
+
+        PERMISSIONS.LOOKUPS.READ,
+
+      ],
+
+      permissionMode: 'all',
+
+    },
+
+  ],
+
+},
+
     { headTitle: 'Students', roles: ['student'] },
   {
       title: 'Students',

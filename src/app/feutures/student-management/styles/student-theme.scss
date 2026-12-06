@@ -1,0 +1,309 @@
+// =====================================
+// MASHAL ACADEMY SHARED STUDENT THEME
+// =====================================
+
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  color: var(--academy-text);
+}
+
+// PAGE COLORS
+
+.student-management,
+.student-registration,
+.student-profile,
+.edit-student-page {
+  color: var(--academy-text);
+}
+
+// CARDS
+
+.registration-card,
+.management-card,
+.summary-card,
+.profile-card,
+.edit-card,
+.readonly-field,
+.result-item,
+.address-block,
+.registration-content {
+  background-color: var(--academy-surface);
+  color: var(--academy-text);
+  border-color: var(--academy-border);
+}
+
+// HEADINGS
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+strong {
+  color: var(--academy-heading);
+}
+
+// NORMAL TEXT
+
+label,
+dd {
+  color: var(--academy-text);
+}
+
+// SECONDARY TEXT
+
+.page-header p,
+.page-heading p,
+.section-heading p,
+.summary-card span,
+.student-email,
+.secondary-text,
+.pagination-info,
+.form-notice,
+.muted,
+.readonly-field span,
+.result-item span,
+.student-code span,
+.profile-identity p,
+dt {
+  color: var(--academy-muted);
+}
+
+// FORM INPUTS
+
+input,
+select,
+textarea,
+.field input,
+.field select,
+.field textarea {
+  background-color: var(--academy-input-bg);
+  color: var(--academy-input-text);
+  border-color: var(--academy-input-border);
+
+  &::placeholder {
+    color: var(--academy-input-placeholder);
+    opacity: 1;
+  }
+
+  &:focus {
+    border-color: var(--academy-primary);
+  }
+
+  &:disabled {
+    background-color: var(--academy-input-disabled);
+    color: var(--academy-muted);
+  }
+
+  &.invalid {
+    border-color: var(--academy-danger);
+  }
+}
+
+select option {
+  background-color: var(--academy-surface);
+  color: var(--academy-text);
+}
+
+// TABLE
+
+.student-table {
+  background-color: var(--academy-table-bg);
+  color: var(--academy-text);
+
+  th {
+    background-color: var(--academy-table-header);
+    color: var(--academy-heading);
+    border-color: var(--academy-table-border);
+  }
+
+  td {
+    background-color: var(--academy-table-bg);
+    color: var(--academy-text);
+    border-color: var(--academy-table-border);
+  }
+
+  tbody tr:hover td {
+    background-color: var(--academy-table-hover);
+  }
+}
+
+// STUDENT NAME
+
+.student-name {
+  color: var(--academy-heading);
+
+  &:hover {
+    color: var(--academy-primary);
+  }
+}
+
+// PRIMARY BUTTON
+
+.primary-button {
+  background-color: var(--academy-primary);
+  color: var(--academy-primary-text);
+  border-color: transparent;
+
+  &:not(:disabled):hover {
+    background-color: var(--academy-primary-hover);
+  }
+}
+
+// SECONDARY BUTTON
+
+.secondary-button {
+  background-color: var(--academy-surface);
+  color: var(--academy-text);
+  border-color: var(--academy-border);
+
+  &:not(:disabled):hover {
+    background-color: var(--academy-surface-hover);
+  }
+}
+
+// PAGINATION
+
+.pagination-buttons {
+  button {
+    background-color: var(--academy-surface);
+    color: var(--academy-text);
+    border-color: var(--academy-border);
+
+    &:not(:disabled):hover {
+      background-color: var(--academy-surface-hover);
+    }
+
+    &.current-page {
+      background-color: var(--academy-primary);
+      color: var(--academy-primary-text);
+      border-color: transparent;
+    }
+  }
+}
+
+// AVATARS AND ICONS
+
+.student-avatar,
+.profile-avatar,
+.summary-icon,
+.action-button {
+  color: var(--academy-primary-soft-text);
+  background-color: var(--academy-primary-soft);
+}
+
+.edit-button {
+  color: var(--academy-warning);
+  background-color: var(--academy-warning-bg);
+}
+
+// STATUS BADGES
+
+.status-badge {
+  color: var(--academy-neutral);
+  background-color: var(--academy-neutral-bg);
+
+  &[data-status='active'],
+  &[data-status='used'] {
+    color: var(--academy-success);
+    background-color: var(--academy-success-bg);
+  }
+
+  &[data-status='pending'] {
+    color: var(--academy-warning);
+    background-color: var(--academy-warning-bg);
+  }
+
+  &[data-status='suspended'],
+  &[data-status='revoked'],
+  &[data-status='expired'] {
+    color: var(--academy-danger);
+    background-color: var(--academy-danger-bg);
+  }
+
+  &[data-status='archived'],
+  &[data-status='inactive'],
+  &[data-status='not-created'] {
+    color: var(--academy-neutral);
+    background-color: var(--academy-neutral-bg);
+  }
+
+  &[data-status='graduated'] {
+    color: var(--academy-info);
+    background-color: var(--academy-info-bg);
+  }
+}
+
+// MESSAGES
+
+.message {
+  background-color: var(--academy-surface-secondary);
+  color: var(--academy-text);
+  border-color: var(--academy-border);
+}
+
+.error-message {
+  color: var(--academy-danger);
+  background-color: var(--academy-danger-bg);
+  border-color: var(--academy-danger-border);
+
+  strong,
+  p {
+    color: var(--academy-danger);
+  }
+}
+
+.success-message {
+  color: var(--academy-success);
+  background-color: var(--academy-success-bg);
+  border-color: var(--academy-success-border);
+
+  strong,
+  p {
+    color: var(--academy-success);
+  }
+}
+
+.info-message {
+  color: var(--academy-info);
+  background-color: var(--academy-info-bg);
+  border-color: var(--academy-info-border);
+}
+
+.required,
+.field-error {
+  color: var(--academy-danger);
+}
+
+.success-text {
+  color: var(--academy-success);
+}
+
+// SECTION BORDERS
+
+.section-heading,
+.invitation-section,
+.profile-card h3,
+.address-block {
+  border-color: var(--academy-border);
+}
+
+.student-code strong,
+.profile-card h3 i {
+  color: var(--academy-primary-soft-text);
+}
+
+// LOADING STATES
+
+.loading-state,
+.empty-state {
+  color: var(--academy-muted);
+}
+
+.loading-spinner {
+  border-color: var(--academy-primary-soft);
+  border-top-color: var(--academy-primary);
+}

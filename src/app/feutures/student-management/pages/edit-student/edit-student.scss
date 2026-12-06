@@ -1,0 +1,253 @@
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.edit-student-page {
+  width: 100%;
+  padding: 8px;
+  color: var(--default-text-color, #334155);
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+
+  h2 {
+    font-size: 24px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  p {
+    font-size: 13px;
+    color: var(--text-muted, #8492a6);
+  }
+}
+
+.edit-card {
+  background: var(--custom-white, #ffffff);
+  border: 1px solid var(--default-border, #e5e7eb);
+  border-radius: 10px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+.section-heading {
+  padding-bottom: 16px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--default-border, #e5e7eb);
+
+  h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  p {
+    font-size: 13px;
+    color: var(--text-muted, #8492a6);
+    margin: 0;
+  }
+}
+
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+
+  &:disabled {
+    opacity: 0.7;
+  }
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+
+  label {
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  input,
+  select,
+  textarea {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 42px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--default-border, #dce1e7);
+    color: var(--default-text-color, #334155);
+    background: var(--custom-white, #ffffff);
+    font-size: 13px;
+    outline: none;
+
+    &:focus {
+      border-color: var(--primary-color, #7357f6);
+    }
+
+    &.invalid {
+      border-color: #dc3545;
+    }
+  }
+
+  textarea {
+    min-height: 100px;
+    resize: vertical;
+  }
+}
+
+.full-width {
+  grid-column: 1 / -1;
+}
+
+.readonly-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--default-border, #e5e7eb);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+
+  span {
+    color: var(--text-muted, #8492a6);
+    font-size: 12px;
+  }
+
+  strong {
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
+
+.required,
+.field-error {
+  color: #dc3545;
+}
+
+.field-error {
+  display: block;
+  font-size: 12px;
+  margin-top: 5px;
+}
+
+.message {
+  padding: 16px;
+  margin-bottom: 20px;
+  border-radius: 8px;
+  border: 1px solid var(--default-border, #e5e7eb);
+  font-size: 13px;
+
+  p {
+    margin: 8px 0;
+  }
+}
+
+.error-message {
+  color: #dc3545;
+  background: rgba(220, 53, 69, 0.06);
+  border-color: rgba(220, 53, 69, 0.25);
+}
+
+.success-message {
+  color: #198754;
+  background: rgba(25, 135, 84, 0.06);
+  border-color: rgba(25, 135, 84, 0.25);
+}
+
+.primary-button,
+.secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  min-height: 40px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.primary-button {
+  background: var(--primary-color, #7357f6);
+  color: #ffffff;
+  border: 1px solid transparent;
+}
+
+.secondary-button {
+  background: var(--custom-white, #ffffff);
+  color: var(--default-text-color, #334155);
+  border: 1px solid var(--default-border, #dce1e7);
+}
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.muted {
+  font-size: 13px;
+  color: var(--text-muted, #8492a6);
+  line-height: 1.7;
+}
+
+@media (max-width: 1100px) {
+
+  .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+}
+
+@media (max-width: 600px) {
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .edit-card {
+    padding: 16px;
+  }
+
+  .edit-student-page {
+    padding: 0;
+  }
+
+  .form-actions {
+    flex-direction: column;
+
+    button,
+    a {
+      width: 100%;
+    }
+  }
+
+}
