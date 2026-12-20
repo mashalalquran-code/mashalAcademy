@@ -522,3 +522,11 @@
   }
 
 }
+/* Responsive academy workspace overrides. */
+.security-dashboard { box-sizing:border-box; min-width:0; width:100%; max-width:1600px; margin-inline:auto; padding:clamp(12px,2vw,28px); color:var(--academy-text); }
+.security-dashboard :is(.card, .panel, .table-responsive, .table-wrapper, .row, .form-grid, fieldset) { min-width:0; max-width:100%; }
+.security-dashboard :is(.table-responsive,.table-wrapper,.table-wrap) { overflow-x:auto; }
+.security-dashboard :is(.form-control,.form-select,textarea) { min-width:0; max-width:100%; }
+.security-dashboard :is(.btn,button) { max-width:100%; white-space:normal; }
+.security-dashboard :is(.card,.edit-card,.profile-card) { border-radius:14px; border-color:var(--academy-border); }
+@media(max-width:600px){ .security-dashboard {padding:12px 4px;} .security-dashboard :is(.page-header,.page-heading,.security-heading,.dashboard-heading) {gap:12px;margin-bottom:16px;} }

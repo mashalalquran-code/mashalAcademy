@@ -1,0 +1,43 @@
+<main class="teacher-page">
+  <header class="hero"><div><p class="eyebrow">STUDENT SUPPORT</p><h1>Confidential complaints</h1><p>Report a concern to authorized academy staff.</p></div></header>
+  <section class="panel">
+    <h2>Submit a complaint</h2><p>Only authorized staff can review your report. For immediate danger, contact local emergency services or a trusted adult.</p>
+    @if (categoriesError()) { <p class="notice error" role="alert">{{ categoriesError() }}</p><button type="button" (click)="loadCategories()">Retry categories</button> }
+    @if (submitError()) { <p class="notice error" role="alert">{{ submitError() }}</p> }
+    @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
+    <form (ngSubmit)="submit()">
+      <fieldset [disabled]="submitting() || categoriesBusy() || uncertain()">
+        <div class="grid">
+          <div class="teacher-picker">
+          <label for="teacher-search">Select teacher</label>
+          @if (selectedTeacher(); as t) {
+            <div class="feedback-record"><strong>{{t.displayName}}</strong><p>{{t.teacherCode}}</p><button type="button" class="secondary" (click)="searchTeacher('')">Change teacher</button></div>
+          } @else {
+            <input id="teacher-search" name="teacherSearch" [ngModel]="teacherSearch" (ngModelChange)="searchTeacher($event)" placeholder="Search teacher by name" maxlength="120" autocomplete="off">
+            @if (searchBusy()) {<p role="status"><span class="feedback-spinner"></span> Searching teachers…</p>}
+            @if (searchError()) {<p role="alert">{{searchError()}}</p><button type="button" class="secondary" (click)="searchTeacher(teacherSearch)">Retry search</button>}
+            @for (t of teacherOptions(); track t.teacherCode) {<button type="button" class="secondary teacher-option" (click)="chooseTeacher(t)"><strong>{{t.displayName}}</strong><span>{{t.teacherCode}}</span></button>}
+            @if (!searchBusy() && !searchError() && teacherSearch.trim().length >= 2 && !teacherOptions().length) {<p>No teachers found.</p>}
+            @if (teacherSearch.trim().length < 2) {<p>Enter at least two characters.</p>}
+          }
+          </div>
+          <label>Category<select name="categoryCode" [(ngModel)]="categoryCode" required><option value="">Select category</option>@for (c of categories(); track c.code) {<option [value]="c.code">{{c.name}}</option>}</select></label>
+        </div>
+        <label>Subject<input name="subject" [(ngModel)]="subject" maxlength="200" required></label>
+        <label>Description<textarea name="description" [(ngModel)]="description" rows="6" maxlength="10000" required></textarea></label>
+        <p>{{description.length}} / 10000 characters</p>
+        <button type="submit" [disabled]="!valid() || submitting() || listBusy() || uncertain()">@if (submitting()) {<span class="feedback-spinner" aria-hidden="true"></span> Submitting…} @else {Submit complaint}</button>
+      </fieldset>
+    </form>
+    @if (uncertain()) {<button class="secondary" type="button" [disabled]="listBusy()" (click)="checkHistory()">Check history</button><button class="secondary" type="button" [disabled]="listBusy() || !!listError() || !historyChecked()" (click)="confirmChecked()">I checked my history; unlock form</button>}
+  </section>
+  <section class="panel">
+    <div class="actions"><h2>My complaints</h2><button type="button" class="secondary" [disabled]="listBusy() || submitting()" (click)="load(0)">Refresh</button></div>
+    <label>Status<select [ngModel]="status" [disabled]="listBusy() || submitting()" (ngModelChange)="status = $event; load(0)"><option value="">All statuses</option>@for(s of statuses; track s){<option [value]="s">{{s}}</option>}</select></label>
+    @if (listBusy()) {<p role="status"><span class="feedback-spinner"></span> Loading complaints…</p>}
+    @if (listError()) {<p class="notice error" role="alert">{{listError()}}</p>}
+    @for(c of records(); track c.id) {<article class="feedback-record"><div class="actions"><strong>{{c.subject}}</strong><span class="feedback-status">{{c.status}}</span></div><p>{{c.teacherName || c.teacherCode}} · {{c.teacherCode}} · {{c.createdAt | date:'medium'}}</p><p class="feedback-text">{{c.description}}</p></article>}
+    @if (!listBusy() && !listError() && !records().length) {<p>No complaints found.</p>}
+    <div class="actions"><button class="secondary" type="button" [disabled]="listBusy() || submitting() || offset() === 0" (click)="load(offset() - pageSize)">Previous</button><button class="secondary" type="button" [disabled]="listBusy() || submitting() || !more()" (click)="load(offset() + pageSize)">Next</button></div>
+  </section>
+</main>

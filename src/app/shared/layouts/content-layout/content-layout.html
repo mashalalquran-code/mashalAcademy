@@ -1,16 +1,11 @@
-<app-switcher />
-
-<div class="page">
-    <app-header />
-    <app-sidebar appHoverEffectSidebar />
-    <!-- Start::app-content -->
-    <div class="main-content app-content">
-        <div class="" [ngClass]="layoutClass" (click)="clickOnBody()">
-            <!-- <app-page-header></app-page-header> -->
-            <router-outlet></router-outlet>
-        </div>
-    </div>
-    <app-footer />
-    <app-tab-to-top />
+<div class="academy-shell" [class.nav-collapsed]="collapsed()&&!mobile()" [class.mobile-open]="mobileOpen()">
+  <a class="academy-skip" href="#academy-main">Skip to main content</a>
+  <app-sidebar id="academy-navigation" class="academy-shell-sidebar" [collapsed]="collapsed()&&!mobile()" (navigate)="closeMobile()"/>
+  <div class="academy-shell-content">
+    <app-header [menuExpanded]="mobile()?mobileOpen():!collapsed()" (menuToggle)="toggleSidebar()"/>
+    <div class="academy-main-content" id="academy-main" tabindex="-1"><router-outlet/></div>
+    <app-footer/>
+  </div>
+  @if(mobile()&&mobileOpen()){<button type="button" class="academy-backdrop" aria-label="Close navigation" (click)="closeMobile()"></button>}
+  <app-tab-to-top/>
 </div>
-<div id="responsive-overlay" (click)="clearToggle()"></div>

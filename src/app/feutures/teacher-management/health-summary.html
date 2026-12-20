@@ -1,0 +1,6 @@
+@let h=record();
+<div class="health-summary"><h2>Conduct health</h2><div class="health-score" [attr.data-level]="h.level">{{h.score}} / 100 · {{h.level.replace('_',' ')}}</div><progress [value]="h.score" max="100" aria-label="Conduct health score"></progress><p>{{h.confirmedCases}} confirmed cases · {{h.totalDeduction}} deduction points · Policy v{{h.policyVersion}}</p>
+@if(h.confirmedCases===0){<p>No recorded disciplinary cases.</p>}
+<p>Conduct score only. Teaching quality is not measured here. This score does not grant or revoke teaching or login access.</p>
+<h3>Deduction history</h3>@for(event of h.history;track $index){<div class="health-event"><span>{{event.severity}} · {{event.recordedAt | date:'medium'}}</span><strong>−{{event.points}}</strong></div>}@empty{<p>No deductions recorded.</p>}
+@if(h.historyTruncated){<p>Showing the latest 100 cases; the score includes all cases.</p>}</div>

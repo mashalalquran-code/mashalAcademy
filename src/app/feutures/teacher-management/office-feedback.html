@@ -1,0 +1,22 @@
+<main class="teacher-page">
+  <header class="hero"><div><p class="eyebrow">HR / CONFIDENTIAL COMPLIANCE</p><h1>Teacher complaints</h1><p>Review reports and record authorized decisions. Urgent open cases are prioritized by the server.</p></div><a class="secondary" routerLink="/teacher-management">Teacher workspace</a></header>
+  @if(message()){<p class="notice success" role="status">{{message()}}</p>}
+  @if(saveError()){<p class="notice error" role="alert">{{saveError()}}</p>}
+  <section class="panel" [attr.aria-busy]="listBusy()">
+    <div class="actions"><h2>Complaint inbox</h2><button type="button" class="secondary" [disabled]="busy()" (click)="load(0)">Refresh queue</button></div>
+    <label>Status filter<select [ngModel]="status" [disabled]="busy()" (ngModelChange)="status = $event; load(0)"><option value="">All statuses</option>@for(s of statuses;track s){<option [value]="s">{{s}}</option>}</select></label>
+    @if(listBusy()){<p role="status"><span class="feedback-spinner"></span> Loading queue…</p>}
+    @if(listError()){<p class="notice error" role="alert">{{listError()}}</p>}
+    @for(c of records();track c.id){<article class="feedback-record"><div class="actions"><div><strong>{{c.subject}}</strong><p>{{c.teacherName || c.teacherCode}} · {{c.teacherCode}} · {{c.categoryCode}} · {{c.createdAt | date:'medium'}}</p><span class="feedback-status">{{c.status}}</span> <span class="feedback-status" [class.urgent]="c.requiresUrgentReview && c.status !== 'dismissed' && c.status !== 'resolved'">{{c.severityCode}} @if(c.requiresUrgentReview && c.status !== 'dismissed' && c.status !== 'resolved'){· Urgent}</span></div><button type="button" class="secondary" [disabled]="busy()" (click)="open(c.id)">Open case</button></div></article>}
+    @if(!listBusy() && !listError() && !records().length){<p>No complaints found.</p>}
+    <div class="actions"><button type="button" class="secondary" [disabled]="busy() || offset() === 0" (click)="load(offset() - pageSize)">Previous</button><button type="button" class="secondary" [disabled]="busy() || !more()" (click)="load(offset() + pageSize)">Next</button></div>
+  </section>
+  @if(detailBusy()){<section class="panel" role="status"><span class="feedback-spinner"></span> Loading confidential case…</section>}
+  @if(detailError()){<p class="notice error" role="alert">{{detailError()}}</p>}
+  @if(selected();as d){<section class="panel"><div class="actions"><h2>{{d.complaint.subject}}</h2><button class="secondary" type="button" [disabled]="busy()" (click)="close()">Close</button></div><p>{{d.complaint.teacherName || d.complaint.teacherCode}} · {{d.complaint.teacherCode}} · {{d.complaint.status}}</p><p class="feedback-text">{{d.complaint.description}}</p>@if(d.complaint.outcome){<p>Outcome: {{d.complaint.outcome}}</p><p class="feedback-text">{{d.complaint.resolutionNote}}</p>}
+    <h2>Case history</h2>@for(h of d.history;track $index){<div class="feedback-record"><strong>{{h.action}}</strong><p>{{h.createdAt | date:'medium'}}</p><p class="feedback-text">{{h.note}}</p></div>}
+    @if(linkedInvestigation()){<p>This complaint is managed through its formal investigation.</p>}
+    @if(canOpenInvestigation()){<h2>Formal investigation</h2><label>Opening reason<textarea [(ngModel)]="openingReason" maxlength="10000" rows="4" [disabled]="busy()"></textarea></label><button type="button" [disabled]="busy()||!openingReason.trim()||openingReason.trim().length>10000" (click)="openInvestigation()">@if(saving()){<span class="feedback-spinner"></span> Opening…}@else{Open formal investigation}</button>}
+    @if(canManage() && allowed().length){<h2>Record a decision</h2><form (ngSubmit)="save()"><fieldset [disabled]="busy()"><label>Next status<select name="nextStatus" [(ngModel)]="nextStatus" (ngModelChange)="outcome = ''" required><option value="">Select status</option>@for(s of allowed();track s){<option [value]="s">{{s}}</option>}</select></label>@if(isFinal()){<label>Outcome<select name="outcome" [(ngModel)]="outcome" required><option value="">Select outcome</option>@for(o of outcomes();track o){<option [value]="o">{{o}}</option>}</select></label>}<label>Reason / review note<textarea name="note" [(ngModel)]="note" maxlength="10000" rows="5" required></textarea></label><button type="submit" [disabled]="!valid() || busy()">@if(saving()){<span class="feedback-spinner"></span> Saving…} @else {Save status}</button></fieldset></form>} @else {<p>No further status changes available to your account.</p>}
+  </section>}
+</main>

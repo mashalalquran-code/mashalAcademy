@@ -150,7 +150,7 @@ readonly showPashtoTranslation =
   signal(true);
 
 readonly pashtoTranslations =
-  signal<Record<number, string>>({});
+  signal<Partial<Record<number, string>>>({});
 
 readonly loadingTranslation =
   signal(false);
@@ -730,7 +730,7 @@ private readonly translationService =
       if (response) {
 
         const translations:
-          Record<number, string> = {};
+          Partial<Record<number, string>> = {};
 
         for (const ayah of response.ayahs) {
 

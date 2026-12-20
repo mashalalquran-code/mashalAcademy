@@ -89,6 +89,7 @@ export const authInterceptor: HttpInterceptorFn =
       `${apiPath}/auth/reset-password`,
 
       `${apiPath}/auth/verify-email`,
+      `${apiPath}/auth/teacher/activate`,
 
     ];
 

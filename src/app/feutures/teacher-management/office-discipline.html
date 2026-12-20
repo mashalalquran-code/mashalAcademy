@@ -1,0 +1,28 @@
+<main class="teacher-page">
+<header class="hero"><div><p class="eyebrow">HR / CONFIDENTIAL DISCIPLINE</p><h1>Teacher disciplinary center</h1><p>Issue authorized decisions after confirmed findings. Review or release existing restrictions.</p></div><a class="secondary" routerLink="/teacher-management">Workspace</a></header>
+@if(busy()){<p role="status"><span class="feedback-spinner"></span>{{loadingText()}}</p>}
+@if(error()){<p class="notice error" role="alert">{{error()}}</p>}
+@if(message()){<p class="notice success" role="status">{{message()}}</p>}
+@if(canInvestigate()){
+<section class="panel"><div class="actions"><h2>Closed investigations</h2><button class="secondary" [disabled]="busy()" (click)="loadCases()">Load / refresh cases</button></div><p>Only substantiated findings permit new disciplinary decisions.</p>
+@for(c of cases();track c.id){<article class="feedback-record"><strong>{{c.teacherName}} · {{c.teacherCode}}</strong><p>{{c.subject}} · {{c.outcome}}</p><button type="button" class="secondary" [disabled]="busy()" (click)="openCase(c.id)">View case</button></article>}@empty{<p>No cases loaded or found.</p>}
+<div class="actions"><button class="secondary" [disabled]="busy()||offset()===0" (click)="loadCases(offset()-20)">Previous</button><button class="secondary" [disabled]="busy()||!more()" (click)="loadCases(offset()+20)">Next</button></div></section>}
+@if(canDirectory()){
+<section class="panel"><h2>Find teacher history</h2><form (ngSubmit)="searchTeachers()"><label>Search name, email or code<input name="search" [(ngModel)]="search" maxlength="120" [disabled]="busy()"></label><button [disabled]="busy()">Search</button></form>
+@for(t of teachers();track t.userId){<article class="feedback-record"><strong>{{t.firstName}} {{t.lastName}}</strong><p>{{t.teacherCode}} · {{t.statusName}}</p><button class="secondary" [disabled]="busy()" (click)="openProfile(t.userId)">View disciplinary history</button></article>}
+<div class="actions"><button class="secondary" [disabled]="busy()||teacherOffset()===0" (click)="searchTeachers(teacherOffset()-20)">Previous</button><button class="secondary" [disabled]="busy()||!teacherMore()" (click)="searchTeachers(teacherOffset()+20)">Next</button></div></section>}
+@if(teacherId()){
+<section class="panel" [attr.aria-busy]="busy()"><div class="actions"><h2>{{teacherLabel()}}</h2><button class="secondary" [disabled]="busy()" (click)="refresh()">Refresh records</button></div>
+@if(selected();as d){<p>Case: {{d.investigation.subject}} · {{d.investigation.status}} · {{d.investigation.outcome}}</p><a class="secondary" routerLink="/teacher-management/investigations" [queryParams]="{case:d.investigation.id}">View investigation</a>}
+@if(teacher();as t){<p>Lifecycle at last profile load: {{t.statusName}} · Login account {{t.loginEnabled?'enabled':'disabled'}}</p><p>Refresh records for the latest account status.</p>}
+@if(!ready()){<p>Actions are locked until records are refreshed.</p>}
+<h2>Disciplinary history</h2>@for(r of history();track r.id){<article class="feedback-record"><strong>{{label(r.action)}}</strong><p>{{r.createdAt | date:'medium'}} · {{r.releasedAt?'Released':r.action==='warning'?'Recorded':'Not released'}}</p><p class="feedback-text">Internal reason: {{r.reason}}</p><p class="feedback-text">Official notice: {{r.teacherNotice}}</p>@if(r.releasedAt){<p>Released {{r.releasedAt | date:'medium'}}</p><p class="feedback-text">{{r.releaseReason}}</p><p class="feedback-text">{{r.releaseNotice}}</p>}@if(canRelease(r)){<button class="secondary" [disabled]="busy()" (click)="chooseRelease(r)">Release restriction</button>}</article>}@empty{<p>No disciplinary records loaded.</p>}
+<small>Latest 200 records. Server validation remains authoritative.</small>
+@if(canManage()&&ready()){
+@if(releaseTarget();as r){<h2>Release: {{label(r.action)}}</h2><p>Other active restrictions and compliance rules still apply.</p>}
+@else if(selected()?.investigation?.status==='closed'&&selected()?.investigation?.outcome==='substantiated'){
+<h2>Issue disciplinary action</h2><label>Action<select [(ngModel)]="action" [disabled]="busy()"><option value="">Select action</option>@for(a of actions;track a.code){@if(!lifecycle(a.code)||has('teachers.discipline.lifecycle')){<option [value]="a.code" [disabled]="!canIssue(a.code)">{{a.label}}</option>}}</select></label><p>{{effect()}}</p><p>Termination and permanent ban cannot be undone here.</p>}
+@if(releaseTarget()||action){<fieldset [disabled]="busy()"><label>Internal reason<textarea [(ngModel)]="reason" maxlength="10000" rows="4"></textarea></label><label>Official notice to teacher<textarea [(ngModel)]="notice" maxlength="10000" rows="4"></textarea></label><label><input type="checkbox" [(ngModel)]="confirmed"> I confirm the selected teacher, finding, action and confidentiality of the notice.</label><div class="actions"><button type="button" class="secondary" (click)="cancel()">Cancel</button><button type="button" [disabled]="!validForm()||busy()" (click)="save()">{{releaseTarget()?'Confirm release':'Confirm decision'}}</button></div></fieldset>}
+}
+</section>}
+</main>

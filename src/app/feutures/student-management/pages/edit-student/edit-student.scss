@@ -251,3 +251,11 @@ fieldset {
   }
 
 }
+/* Responsive academy workspace overrides. */
+.edit-student-page { box-sizing:border-box; min-width:0; width:100%; max-width:1600px; margin-inline:auto; padding:clamp(12px,2vw,28px); color:var(--academy-text); }
+.edit-student-page :is(.card, .panel, .table-responsive, .table-wrapper, .row, .form-grid, fieldset) { min-width:0; max-width:100%; }
+.edit-student-page :is(.table-responsive,.table-wrapper,.table-wrap) { overflow-x:auto; }
+.edit-student-page :is(.form-control,.form-select,textarea) { min-width:0; max-width:100%; }
+.edit-student-page :is(.btn,button) { max-width:100%; white-space:normal; }
+.edit-student-page :is(.card,.edit-card,.profile-card) { border-radius:14px; border-color:var(--academy-border); }
+@media(max-width:600px){ .edit-student-page {padding:12px 4px;} .edit-student-page :is(.page-header,.page-heading,.security-heading,.dashboard-heading) {gap:12px;margin-bottom:16px;} }

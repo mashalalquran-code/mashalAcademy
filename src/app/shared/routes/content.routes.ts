@@ -19,8 +19,15 @@ import {
 } from '../../feutures/student-management/student-management.routes';
 
 
+import { teacherManagementRoutes } from '../../feutures/teacher-management/teacher-management.routes';
+
 export const content: Routes = [
 
+  // Old bookmarks from the original sales template and student menu.
+  { path: 'dashboards/sales', pathMatch:'full', redirectTo:'/auth/login' },
+  { path: 'students/feedback-complaints', pathMatch:'full', redirectTo:'/teacher-management/student-feedback' },
+  { path: 'students/teacher-feedback', pathMatch:'full', redirectTo:'/teacher-management/student-feedback' },
+  { path: 'students/settings', pathMatch:'full', redirectTo:'/account/security' },
   ...admin,
 
   ...accountRoutes,
@@ -28,5 +35,6 @@ export const content: Routes = [
   ...academicRoutes,
 
   ...studentManagementRoutes,
+  ...teacherManagementRoutes,
 
 ];

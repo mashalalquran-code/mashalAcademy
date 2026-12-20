@@ -278,3 +278,11 @@ fieldset {
     }
   }
 }
+/* Responsive academy workspace overrides. */
+.student-registration { box-sizing:border-box; min-width:0; width:100%; max-width:1600px; margin-inline:auto; padding:clamp(12px,2vw,28px); color:var(--academy-text); }
+.student-registration :is(.card, .panel, .table-responsive, .table-wrapper, .row, .form-grid, fieldset) { min-width:0; max-width:100%; }
+.student-registration :is(.table-responsive,.table-wrapper,.table-wrap) { overflow-x:auto; }
+.student-registration :is(.form-control,.form-select,textarea) { min-width:0; max-width:100%; }
+.student-registration :is(.btn,button) { max-width:100%; white-space:normal; }
+.student-registration :is(.card,.edit-card,.profile-card) { border-radius:14px; border-color:var(--academy-border); }
+@media(max-width:600px){ .student-registration {padding:12px 4px;} .student-registration :is(.page-header,.page-heading,.security-heading,.dashboard-heading) {gap:12px;margin-bottom:16px;} }

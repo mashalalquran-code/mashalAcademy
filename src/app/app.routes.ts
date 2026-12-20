@@ -138,6 +138,20 @@ export const routes: Routes = [
     title: 'Mashalify - Activate Student Account',
   },
 
+  {
+    path: 'auth/activate-teacher',
+
+    loadComponent: () =>
+
+      import(
+
+        './authentication/activate-teacher/activate-teacher'
+
+      ).then(m => m.ActivateTeacher),
+
+    title: 'Mashalify - Activate Teacher Account',
+  },
+
 
   // =====================================
   // ACCESS DENIED

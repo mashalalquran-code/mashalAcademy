@@ -1,5 +1,21 @@
 export const PERMISSIONS = {
 
+  TEACHERS: {
+    CREATE: 'teachers.create',
+    INVITE: 'teachers.invite',
+    CONTRACT_MANAGE: 'teachers.contracts.manage',
+    READ: 'teachers.read',
+    FEEDBACK_READ: 'teachers.feedback.read',
+    FEEDBACK_MANAGE: 'teachers.feedback.manage',
+    HEALTH_READ: 'teachers.health.read',
+    HEALTH_MANAGE: 'teachers.health.manage',
+    DISCIPLINE_READ: 'teachers.discipline.read',
+    DISCIPLINE_LIFECYCLE: 'teachers.discipline.lifecycle',
+    DISCIPLINE_MANAGE: 'teachers.discipline.manage',
+    INVESTIGATIONS_READ: 'teachers.investigations.read',
+    INVESTIGATIONS_MANAGE: 'teachers.investigations.manage',
+  },
+
   // STUDENT MANAGEMENT
 
   STUDENTS: {
