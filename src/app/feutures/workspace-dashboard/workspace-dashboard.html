@@ -23,6 +23,9 @@
     <div class="welcome-art" aria-hidden="true"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-tile"><i [class]="role()==='student'?'ri-book-open-line':role()==='teacher'?'ri-graduation-cap-line':role()==='finance'?'ri-wallet-3-line':role()==='parent'?'ri-parent-line':'ri-dashboard-3-line'"></i></div><div class="art-dot"></div></div>
   </section>
 
+  @if(auth.role()==='teacher'||auth.role()==='student'){
+    <app-my-classes [compact]="true" [reload]="lessonRefresh()"></app-my-classes>
+  }
   @if(loading()){
     <section class="dash-metrics" role="status" aria-label="Loading dashboard metrics">
       @for(n of [1,2,3,4];track n){<div class="dash-card dash-skeleton"><span></span><b></b><small></small></div>}
@@ -92,7 +95,12 @@
     }@empty{<div class="dash-card dash-empty">No additional operational tools are currently available for this role.</div>}
   </section>
   <section class="dash-bottom">
+    @if(role()==='teacher'||role()==='student'){
+      <article class="dash-card planned-card"><h3>My classes</h3><p>Browse your timetable by class or date and choose your local time zone.</p>
+        <a class="dash-button dash-outline" routerLink="/academic/my-classes">Open timetable</a></article>
+    }@else{
     <article class="dash-card planned-card"><div class="card-title-row"><span class="metric-icon"><i class="ri-calendar-todo-line" aria-hidden="true"></i></span><span class="module-tag">Not connected</span></div><h3>{{copy().planned}}</h3><p>{{copy().plannedDetail}}</p></article>
+    }
     <article class="dash-card account-card"><div class="card-title-row"><span class="metric-icon"><i class="ri-lock-line" aria-hidden="true"></i></span></div><h3>Account & security</h3><p>Keep your account secure and manage access from your devices.</p><div class="account-links"><a routerLink="/account/security" class="text-link">Account security <i class="ri-arrow-right-line" aria-hidden="true"></i></a><a routerLink="/account/change-password" class="text-link">Change password <i class="ri-arrow-right-line" aria-hidden="true"></i></a></div></article>
   </section>
   <footer class="dash-footer">Mashal Academy · {{roleName()}} workspace <span>Account data is refreshed on request.</span></footer>

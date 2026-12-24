@@ -1,0 +1,203 @@
+<main [attr.dir]="lang?'rtl':'ltr'" [attr.lang]="['en','ps','fa'][lang]">
+  <header>
+    <div><small>{{t('courses')}} / {{t('classes')}}</small><h1>{{t(tab)}}</h1></div>
+    <div class="tools">
+      <select aria-label="English / پښتو / دری" [ngModel]="lang" (ngModelChange)="language($event)">
+        <option [ngValue]="0">English</option><option [ngValue]="1">پښتو</option><option [ngValue]="2">دری</option>
+      </select>
+      <button [disabled]="busy()" (click)="load(page)">{{t('refresh')}}</button>
+      @if(editor){<button class="primary" [disabled]="busy()" (click)="open('create')">＋ {{t('create')}}</button>}
+    </div>
+  </header>
+  <nav class="metrics">
+    @for(k of statuses;track k){
+      <button [disabled]="busy()" [class.chosen]="tab==='classes'&&status===k" (click)="go('classes',null,k)">
+        <span>{{t(k||'allClasses')}}</span><b>{{totals[k] ?? '–'}}</b>
+      </button>
+    }
+  </nav>
+  <nav class="tabs">
+    <button [class.chosen]="tab==='classes'" [disabled]="busy()" (click)="go('classes')">{{t('classes')}}</button>
+    @if(has('enrollments.read')){<button [class.chosen]="tab==='roster'" [disabled]="busy()" (click)="go('roster',group)">{{t('roster')}}</button>}
+    @if(has('timetable.read')){<button [class.chosen]="tab==='calendar'" [disabled]="busy()" (click)="go('calendar',group)">{{t('calendar')}}</button>}
+  </nav>
+  @if(error()){<p role="alert">{{error()}} <button (click)="load(page)">{{t('retry')}}</button></p>}
+  @if(notice()){<p class="ok" role="status">{{notice()}}</p>}
+  <section [attr.aria-busy]="busy()">
+    @if(group;as g){
+      <header class="focus">
+        <div><h2>{{g['code']}} · {{courseTitle(g)}}</h2>
+          <small>{{g['teacherName']}} · {{t('activeCount')}} {{g['activeStudents']}} / {{g['capacity'] ?? t('unlimited')}}</small>
+        </div>
+        <div class="tools">
+          @if(g['status']==='open'){
+            @if(tab==='roster'&&admit){<button class="primary" [disabled]="busy()||full(g)" (click)="open('enroll',g)">{{t(full(g)?'full':'enroll')}}</button>}
+            @if(tab==='calendar'&&has('timetable.manage')){<button class="primary" [disabled]="busy()" (click)="open('lesson',g)">{{t('lesson')}}</button>}
+          }
+          <button [disabled]="busy()" (click)="go(tab)">{{t('allClasses')}}</button>
+        </div>
+      </header>
+    }
+    @if(tab==='calendar'){
+      <div class="tools">
+        <button [disabled]="busy()" (click)="shift(-7)">{{t('previous')}}</button>
+        <button [disabled]="busy()" (click)="shift(0)">{{t('today')}}</button>
+        <button [disabled]="busy()" (click)="shift(7)">{{t('next')}}</button>
+        <input type="date" [attr.aria-label]="t('calendar')" [disabled]="busy()" [ngModel]="date" (ngModelChange)="pickDate($event)">
+        <select dir="ltr" [attr.aria-label]="t('zone')" [disabled]="busy()" [ngModel]="zone" (ngModelChange)="changeZone($event)">
+          @for(z of zones;track z){<option [value]="z">{{z}}</option>}
+        </select>
+      </div>
+      <div class="week" dir="ltr">
+        @for(d of week;track d){
+          <button [disabled]="busy()" [attr.aria-pressed]="d===date" [class.chosen]="d===date" (click)="pickDate(d)"><span>{{format(d,true)}}</span><strong>{{d.slice(-2)}}</strong></button>
+        }
+      </div>
+    }@else{
+      <form class="tools" ngNoForm (submit)="$event.preventDefault();load(1,false)">
+        <input class="grow" type="search" maxlength="160" [disabled]="busy()" [(ngModel)]="query" [attr.aria-label]="t('search')" [placeholder]="t('search')">
+        <select [attr.aria-label]="t('status')" [disabled]="busy()" [ngModel]="status" (ngModelChange)="status=$event;load(1,false)">
+          @for(k of (tab==='classes'?statuses:['','active','completed','withdrawn']);track k){<option [value]="k">{{t(k||'all')}}</option>}
+        </select>
+        <button [disabled]="busy()">{{t('search')}}</button>
+      </form>
+    }
+    @if(busy()){<p role="status"><i></i> {{t('wait')}}</p>}
+    @else if(!error()){
+      <h2>{{tab==='calendar'?format(date):t(tab)}} · {{total}}</h2>
+      @for(x of rows;track x['id']){
+        <article>
+          @if(tab==='classes'){
+            <div><small>{{x['code']}} · {{x['language']}}</small><h3>{{courseTitle(x)}}</h3><small>{{x['teacherName']}} · {{x['teacherCode']}}</small></div>
+            <div><span class="tag">{{t(x['status'])}}</span><small>{{t('activeCount')}} {{x['activeStudents']}} / {{x['capacity'] ?? t('unlimited')}}</small></div>
+            <div class="tools">
+              @if(x['status']==='draft'){
+                @if(editor){<button (click)="open('edit',x)">{{t('edit')}}</button>}
+                @if(has('classes.manage')){<button class="primary" (click)="action(x,'publish')">{{t('publish')}}</button>}
+              }
+              @if(x['status']!=='draft'){
+                @if(has('enrollments.read')){<button (click)="go('roster',x)">{{t('roster')}}</button>}
+                @if(has('timetable.read')){<button (click)="go('calendar',x)">{{t('calendar')}}</button>}
+              }
+              @if(x['status']!=='closed'&&has('classes.manage')){<button class="danger" [disabled]="x['activeStudents']>0" (click)="action(x,'finish')">{{t('finish')}}</button>}
+            </div>
+          }@else if(tab==='roster'){
+            <div><small>{{x['studentCode']}}</small><h3>{{x['studentName']}}</h3><small>{{x['classCode']}} · {{title(x)}}</small></div>
+            <span class="tag">{{t(x['status'])}}</span>
+            @if(x['status']==='active'&&has('enrollments.manage')){
+              <div class="tools">
+                <button (click)="open('transfer',x)">{{t('transfer')}}</button>
+                <button (click)="action(x,'complete')">{{t('complete')}}</button>
+                <button class="danger" (click)="action(x,'withdraw')">{{t('withdraw')}}</button>
+              </div>
+            }
+          }@else{
+            <div dir="ltr"><h3>{{x['localStart'].slice(11)}} – {{x['localEnd'].slice(11)}}</h3>
+              <small>{{x['localStart'].slice(0,10)}} @if(x['localStart'].slice(0,10)!==x['localEnd'].slice(0,10)){→ {{x['localEnd'].slice(0,10)}}}</small>
+            </div>
+            <div><h3>{{title(x)}}</h3><small>{{x['classCode']}} · {{zone}}</small>
+              <span class="tag">{{t(x['runStatus'])}}</span>
+              @if(x['startedLate']){<small>{{t('lateStart')}}</small>}
+              @if(x['endedEarly']){<small>{{t('earlyEnd')}}</small>}
+              @if(x['elapsedSeconds']!=null){
+                <small>{{t('recorded')}} {{(x['elapsedSeconds']/60).toFixed(1)}} · {{t('within')}} {{(x['scheduledSeconds']/60).toFixed(1)}}</small>
+              }
+            </div>
+            @if(has('timetable.manage')&&future(x)){<button class="danger" (click)="open('cancelLesson',x)">{{t('cancelLesson')}}</button>}
+          }
+        </article>
+      }@empty{<p class="blank">{{t('empty')}}</p>}
+      @if(pages>1){<footer><button [disabled]="page<=1" (click)="load(page-1,false)">{{t('previous')}}</button>{{page}} / {{pages}}<button [disabled]="page>=pages" (click)="load(page+1,false)">{{t('next')}}</button></footer>}
+    }
+  </section>
+
+  <dialog #panel aria-labelledby="class-heading" (cancel)="busy()&&$event.preventDefault()">
+    <header><h2 id="class-heading">{{t(mode)}} · {{current['code']||current['studentName']||current['classCode']||t('classes')}}</h2>
+      <button [attr.aria-label]="t('close')" [disabled]="busy()" (click)="panel.close()">✕</button>
+    </header>
+    @if(panel.open){
+      <form ngNoForm (submit)="$event.preventDefault();save()">
+        <fieldset [disabled]="busy()">
+          @if(editing){
+            <label>{{t('code')}}<input dir="ltr" required maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9\-]{0,63}" [(ngModel)]="form['code']"></label>
+            <label>{{t('courses')}}<select required [ngModel]="form['courseId']" (ngModelChange)="changeCourse($event)">
+              <option value="">{{t('select')}}</option>
+              @for(c of courses;track c['id']){<option [value]="c['id']">{{title(c)}} · {{c['code']}}</option>}
+            </select></label>
+            <label>{{t('languageId')}}<select required [ngModel]="form['languageId']" (ngModelChange)="pickLanguage($event)">
+              <option value="">{{t('select')}}</option>
+              @for(l of offered;track l['id']){<option [value]="l['id']">{{title(l)}}</option>}
+            </select></label>
+            @if(course;as c){
+              @if(c['groupSize']==null){<label class="tick"><input type="checkbox" [(ngModel)]="form['unlimited']">{{t('unlimited')}}</label>}
+              @if(!form['unlimited']){<label>{{t('limit')}}<input type="number" min="1" step="1" required [attr.max]="c['groupSize']" [(ngModel)]="form['capacity']"></label>}
+            }
+          }
+          @if(editing||mode==='enroll'){
+            @if(editing&&!form['languageId']){<small>{{t('pick')}}</small>}
+            @else if(person;as chosen){
+              <div class="focus"><strong>{{name(chosen)}} · {{chosen['teacherCode']||chosen['studentCode']}}</strong>
+                @if(editing){<small>{{t('verified')}}</small>}
+                <button type="button" (click)="person=null;search()">{{t('clear')}}</button>
+              </div>
+            }@else{
+              <div class="tools">
+                <input class="grow" type="search" maxlength="100" [placeholder]="t(editing?'find':'studentSearch')" [attr.aria-label]="t(editing?'find':'studentSearch')" [(ngModel)]="term" (keydown.enter)="$event.preventDefault();search()">
+                <button type="button" (click)="search()">{{t('search')}}</button>
+              </div>
+              <div class="results">
+                @for(x of people;track x['userId']){
+                  <button type="button" [disabled]="!eligible(x)" (click)="choose(x)">{{name(x)}} · {{x['teacherCode']||x['studentCode']}}
+                    @if(!eligible(x)){<small>{{t('inactiveStudent')}}</small>}
+                  </button>
+                }@empty{<small>{{t('empty')}}</small>}
+              </div>
+              <div class="tools">
+                <button type="button" [disabled]="personPage<=1" (click)="search(personPage-1)">{{t('previous')}}</button>
+                <button type="button" [disabled]="!more" (click)="search(personPage+1)">{{t('next')}}</button>
+              </div>
+            }
+          }@else if(mode==='transfer'){
+            <label>{{t('target')}}<select required [(ngModel)]="form['target']"><option value="">{{t('select')}}</option>
+              @for(x of targets;track x['id']){<option [value]="x['id']">{{x['code']}} · {{x['teacherName']}} · {{x['language']}}</option>}
+            </select></label>
+            @if(!targets.length){<small>{{t('empty')}}</small>}
+          }@else if(mode==='cancelLesson'){
+            <p>{{current['localStart']}} · {{zone}}</p>
+            <label>{{t('reason')}}<textarea required maxlength="500" [(ngModel)]="form['reason']"></textarea></label>
+          }@else if(mode==='lesson'){
+            <div class="grid" (input)="plan=null" (change)="plan=null">
+              <label>{{t('start')}}<input type="date" required [(ngModel)]="form['startDate']"></label>
+              <label>{{t('time')}}<input type="time" required [(ngModel)]="form['localTime']"></label>
+              <label>{{t('zone')}}<select dir="ltr" [(ngModel)]="form['zone']">@for(z of zones;track z){<option [value]="z">{{z}}</option>}</select></label>
+              <label class="tick"><input type="checkbox" [(ngModel)]="form['repeat']">{{t('repeat')}}</label>
+              @if(form['repeat']){<label>{{t('end')}}<input required type="date" [attr.min]="form['startDate']" [(ngModel)]="form['endDate']"></label>}
+            </div>
+            @if(form['repeat']){
+              <div class="week" dir="ltr">@for(d of week;track d;let i=$index){
+                <button type="button" [class.chosen]="days.includes(i+1)" [attr.aria-pressed]="days.includes(i+1)" (click)="toggle(i+1)">{{format(d,true)}}</button>
+              }</div>
+            }
+            @if(plan;as preview){
+              <div [class.ok]="preview['canSave']">
+                {{t('lessonCount')}} {{preview['slots'].length}} · {{t('remaining')}} {{preview['remaining']}}
+                @if(preview['canSave']){<strong> · {{t('free')}}</strong>}
+              </div>
+              <div class="results">@for(slot of preview['slots'];track slot.local){
+                <p [class.danger]="slot.issue">{{slot.local}} @if(slot.issue){ · {{t(slot.issue)}}}</p>
+              }</div>
+            }
+          }
+        </fieldset>
+        @if(problem()){<p role="alert">{{problem()}}</p>}
+        @if(busy()){<p role="status"><i></i> {{t('wait')}}</p>}
+        <footer>
+          <button type="button" [disabled]="busy()" (click)="panel.close()">{{t('close')}}</button>
+          <button class="primary" [disabled]="busy()||((editing||mode==='enroll')&&!person)||(mode==='transfer'&&!form['target'])">
+            {{t(mode==='lesson'&&!plan?.['canSave']?'previewPlan':'save')}}
+          </button>
+        </footer>
+      </form>
+    }
+  </dialog>
+</main>

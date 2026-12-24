@@ -1,0 +1,30 @@
+:host{display:block;color:var(--academy-text);--paper:var(--academy-surface);--edge:var(--academy-border)}
+*{min-width:0;box-sizing:border-box}
+main{max-width:1220px;margin:auto;display:grid;gap:15px;line-height:1.55;padding:clamp(12px,2vw,28px)}
+header,footer,.tools,article,fieldset{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer,article{justify-content:space-between}
+article,form,[role]{padding:clamp(12px,1.8vw,22px);background:var(--paper);border:1px solid var(--edge);border-radius:16px}
+article>div{flex:1 1 190px}
+h1,h2,p,fieldset{margin:0;overflow-wrap:anywhere}
+h1,h2,b{color:var(--academy-heading)}
+h1{font-size:clamp(22px,3vw,30px)}
+h2{font-size:18px}
+small{display:block;color:var(--academy-muted);overflow-wrap:anywhere}
+strong{font-size:18px;color:var(--academy-primary-soft-text)}
+fieldset{padding:0;border:none;align-items:end}
+form>p{margin:8px 0 18px}
+label{display:grid;gap:6px;flex:1 1 225px;font-size:14px}
+.wide{flex-basis:100%}
+.entry{border-top:1px solid var(--edge);padding-block:12px}
+input,select,button,textarea{border-radius:10px;background:var(--paper);color:inherit;border:1px solid var(--edge);font:inherit;padding:9px 12px;min-height:44px;max-width:100%}
+input[type=checkbox]{width:24px;accent-color:var(--academy-primary)}
+button{cursor:pointer}
+textarea{resize:vertical}
+.primary{background:var(--academy-primary);color:white}
+:disabled{opacity:.55;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--academy-primary);outline-offset:2px}
+[role=alert]{border-inline-start:4px solid var(--academy-danger,#c43c51)}
+[role=status]::before{display:inline-block;content:'';margin-inline-end:10px;width:16px;height:16px;border:2px solid var(--edge);border-top-color:var(--academy-primary);border-radius:50%}
+@media(prefers-reduced-motion:no-preference){[role=status]::before{animation:spin .85s linear infinite}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:600px){input,select,textarea{font-size:16px}.tools button{flex:auto}article>div{flex-basis:100%}}

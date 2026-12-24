@@ -1,0 +1,105 @@
+<main [dir]="lang?'rtl':'ltr'" [attr.aria-busy]="busy()">
+ <header><h1>{{t('title')}}</h1><div class="tools">
+ @for(l of ['English','پښتو','دری'];track l;let i=$index){<button [attr.aria-pressed]="lang===i" (click)="language(i)">{{l}}</button>}
+ </div></header>
+ @if(busy()){<p role="status" class="wait">{{t('wait')}}</p>}
+ @if(note()){<p role="status" class="notice">{{t(note())}}</p>}
+ @if(page();as p){
+ @if(p.config;as config){
+ <details><summary>{{t('settings')}} · {{config.zone}} · {{config.start||t('manual')}}</summary>
+ <fieldset [disabled]="busy()">
+ <label>{{t('days')}}<input type="number" min="0" max="365" [(ngModel)]="days"/></label>
+ <label>{{t('auto')}}<input type="checkbox" [(ngModel)]="auto"/></label>
+ <label>{{t('reason')}}<input maxlength="500" [(ngModel)]="why"/></label>
+ <button [disabled]="!why.trim()" (click)="save()">{{t('save')}}</button></fieldset></details>
+ <section class="panel">
+ <fieldset [disabled]="busy()"><label>{{t('month')}}<input type="month" [max]="p.previous" [(ngModel)]="month" (ngModelChange)="draft.set(null)"/></label>
+ <button class="primary" [disabled]="!month||month>p.previous" (click)="preview()">{{t('preview')}}</button></fieldset>
+ @if(draft();as d){
+ @for(b of d.data;track $index){
+ <details><summary>@if(b.items[0];as first){ {{first.studentCode}} } · {{b.items.length}} · <bdi>{{b.total}} {{b.currency}}</bdi></summary>
+ @for(i of b.items;track $index){<p>{{i.studentName}} · {{i.studentCode}} · {{i.course}} · {{i.classCode}} · {{t(i.cycle)}} {{i.units}}/{{i.divisor}} · <bdi>{{i.gross}} → {{i.price}}</bdi></p>}
+ </details>
+ }@empty{<p>{{t('empty')}}</p>}
+ @if(d.data.length){<button class="primary" [disabled]="busy()" (click)="issue(d)">{{t('issue')}} ({{d.data.length}})</button>}
+ }
+ </section>
+ }
+ }
+ <header><h2>{{t('history')}}</h2><fieldset [disabled]="busy()">
+ <input type="month" [attr.aria-label]="t('history')" [(ngModel)]="filter" (ngModelChange)="load()"/>
+ <button (click)="filter='';load()">{{t('all')}}</button><button (click)="load()">{{t('load')}}</button></fieldset></header>
+ @if(page();as p){
+ @for(b of p.data;track b.id){
+ <article>
+ <section #paper>
+ <header><div><small>Mashal Academy · {{b.month}} · {{t(b.family?'family':'single')}}</small><h2 dir="ltr">{{b.number}}</h2></div>
+ <div><b>{{t('issued')}} <bdi>{{b.issued}}</bdi></b>
+ @if(b.cancelled){<strong class="void">{{t('void')}}</strong>}@else{<small>{{t('due')}} <bdi>{{b.due}}</bdi></small>}</div></header>
+ @for(i of b.items;track $index){
+ <div class="entry"><div><b>{{i.studentName}} · {{i.studentCode}}</b><small>{{i.course}} · {{i.classCode}}</small></div>
+ <div>{{t(i.cycle)}} <bdi>{{i.units}}/{{i.divisor}}</bdi><small dir="ltr">{{i.first}} – {{i.last}}</small></div>
+ <div>@if(i.gross!==i.price){<del>{{i.gross}}</del>} <bdi>{{i.price}} {{b.currency}}</bdi></div></div>
+ }
+ <footer><span>{{t('discount')}} <bdi>{{b.discount}} {{b.currency}}</bdi></span>
+ <strong>{{t(role==='student'&&b.family?'personal':'total')}} <bdi>{{b.total}} {{b.currency}}</bdi></strong></footer>
+ <footer class="balance"><span>{{t(b.status)}} @if(b.overdue){ · {{t('late')}}}</span>
+ <span>{{t('paid')}} <bdi>{{b.paid}} {{b.currency}}</bdi></span>
+ <strong>{{t('remaining')}} <bdi>{{b.remaining}} {{b.currency}}</bdi></strong></footer>
+ </section>
+ @for(a of b.balances;track a.code){
+ <section class="account">
+ <header><div><b>{{a.name}} · {{a.code}}</b><small>{{t('paid')}} <bdi>{{a.paid}} {{b.currency}}</bdi> · {{t('remaining')}} <bdi>{{a.remaining}} {{b.currency}}</bdi></small></div>
+ @if(office&&!b.cancelled&&positive(a.remaining)){
+ <button class="primary" [disabled]="busy()" (click)="begin(b,a)">{{t('record')}}</button>
+ }</header>
+ @if(office&&target===b.id+(a.student||'')){
+ <fieldset [disabled]="busy()">
+ <label>{{t('amount')}} · {{b.currency}}<input dir="ltr" inputmode="decimal" maxlength="25" [(ngModel)]="amount"/></label>
+ <label>{{t('method')}}<select [(ngModel)]="method"><option value="CASH">{{t('CASH')}}</option><option value="BANK">{{t('BANK')}}</option></select></label>
+ <label>{{t('ref')}}<input dir="ltr" maxlength="80" placeholder="BOX1-2026-001" [(ngModel)]="reference"/></label>
+ <button class="primary" [disabled]="!positive(amount)||!validRef()" (click)="record(b,a)">{{t('save')}}</button>
+ <button (click)="target=''">{{t('close')}}</button>
+ </fieldset><small>{{t('hint')}}</small>
+ }
+ @if(a.history.length){
+ <details><summary>{{t('receipts')}} ({{a.history.length}})</summary>
+ @for(r of a.history;track r.id){
+ <div class="receipt">
+ <section #slip>
+ <header><div><b>Mashal Academy · {{t('receipt')}}</b><small dir="ltr">{{r.receipt}}</small></div>
+ <strong>{{t(r.reversed?'reversed':'received')}}</strong></header>
+ <p>{{a.name}} · {{a.code}} · <bdi>{{b.number}}</bdi></p>
+ <footer><bdi>{{r.recorded | date:'yyyy-MM-dd HH:mm:ss Z'}}</bdi> <span>{{t(r.method)}}</span> <strong><bdi>{{r.amount}} {{b.currency}}</bdi></strong></footer>
+ @if(r.reversed){<p>{{t('reversed')}} · <bdi>{{r.reversed | date:'yyyy-MM-dd HH:mm:ss Z'}}</bdi></p>}
+ </section>
+ @if(office){<small>{{r.cashier}} · <bdi>{{r.reference}}</bdi> @if(r.reversed){ · {{r.reviewer}} · {{r.reason}}}</small>}
+ <div class="tools"><button (click)="print(slip,r.receipt)">{{t('print')}}</button>
+ @if(admin&&!r.reversed){
+ @if(reverseId===r.id){
+ <label>{{t('reason')}}<input maxlength="500" [(ngModel)]="reasonText"/></label>
+ <button [disabled]="busy()||!reasonText.trim()" (click)="undo(r)">{{t('undo')}}</button>
+ <button (click)="reverseId=''">{{t('close')}}</button>
+ }@else{<button [disabled]="busy()" (click)="reverseId=r.id;reasonText='';target=''">{{t('undo')}}</button>}
+ }</div>
+ </div>
+ }
+ </details>
+ }
+ </section>
+ }
+ <div class="tools">
+ @if(office){<small>{{t(b.automatic?'scheduled':'manual')}} · {{b.author}} @if(b.cancelled){ · {{b.reviewer}} · {{b.voided}} · {{b.reason}}}</small>}
+ <button (click)="print(paper,b.number)">{{t('print')}}</button>
+ @if(admin&&!b.cancelled&&!positive(b.paid)){
+ @if(voidId===b.id){<label>{{t('reason')}}<input maxlength="500" [(ngModel)]="explanation"/></label>
+ <button [disabled]="busy()||!explanation.trim()" (click)="cancel(b.id)">{{t('cancel')}}</button>}
+ @else{<button [disabled]="busy()" (click)="voidId=b.id;explanation=''">{{t('cancel')}}</button>}
+ }
+ </div>
+ </article>
+ }@empty{<p role="status">{{t('empty')}}</p>}
+ <footer><button [disabled]="busy()||index===1" (click)="load(index-1)">{{t('previous')}}</button>{{index}}
+ <button [disabled]="busy()||!p.more" (click)="load(index+1)">{{t('next')}}</button></footer>
+ }
+</main>

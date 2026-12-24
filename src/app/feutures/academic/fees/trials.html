@@ -1,0 +1,101 @@
+<main [attr.dir]="lang?'rtl':'ltr'">
+  <header>
+    <h1>{{t('title')}}</h1>
+    <select aria-label="English / پښتو / دری" [ngModel]="lang" (ngModelChange)="language($event)">
+      <option [ngValue]="0">English</option><option [ngValue]="1">پښتو</option><option [ngValue]="2">دری</option>
+    </select>
+  </header>
+  @if(busy()){<p role="status">{{t('busy')}}</p>}
+  @if(message()){<p aria-live="polite">{{t(message())}}</p>}
+  @if(!editing){
+    <form (ngSubmit)="load()"><fieldset [disabled]="busy()">
+      @if(office){<label>{{t('search')}}<input type="search" name="q" maxlength="120" [(ngModel)]="query"></label>}
+      <button>{{t('refresh')}}</button>
+      @if(!office&&page()?.choices?.length){<button class="primary" type="button" (click)="open(null)">{{t('apply')}}</button>}
+    </fieldset></form>
+  }
+  @if(page();as p){
+    <small>{{p.today}} · {{p.zone}}</small>
+    @if(editing){
+      <section>
+        <header><h2>{{t(office?'review':'apply')}}</h2><button [disabled]="busy()" (click)="close()">{{t('close')}}</button></header>
+        @if(selected;as r){
+          <article>
+            <b>{{r.name}} · {{r.studentCode}}</b><p>{{title(r)}} · {{r.classCode}}</p>
+            <strong>{{r.title}} · {{r.trialDays}} {{t('days')}}</strong>
+            <p class="wide">{{r.reason}}</p>
+          </article>
+          @if(r.status==='pending'){
+            <label>{{t('start')}}<input type="date" [min]="p.today" [(ngModel)]="start" [disabled]="busy()"></label>
+          }@else{
+            <p><bdi>{{r.start}} — {{r.finish}}</bdi></p>
+            <label>{{t('finish')}}<input type="date" [attr.min]="r.finish" [(ngModel)]="finish" [disabled]="busy()"></label>
+          }
+        }@else{
+          <label>{{t('choice')}}<select [(ngModel)]="choice" [disabled]="busy()">
+            <option [ngValue]="null" disabled>—</option>
+            @for(c of p.choices;track c.enrollmentId+c.policyId){
+              <option [ngValue]="c">{{title(c)}} · {{c.classCode}} · {{c.title}} · {{c.trialDays}} {{t('days')}}</option>
+            }
+          </select></label>
+        }
+        <label>{{t(office?'public':'reason')}}<textarea maxlength="500" [(ngModel)]="reason" [disabled]="busy()"></textarea></label>
+        <footer>
+          @if(!office){
+            <button class="primary" [disabled]="busy()||!choice||!reason.trim()" (click)="load(1,'all','apply')">{{t('apply')}}</button>
+          }@else if(selected?.status==='pending'){
+            <button [disabled]="busy()||!reason.trim()" (click)="load(1,'all','reject')">{{t('reject')}}</button>
+            <button class="primary" [disabled]="busy()||!reason.trim()||start<p.today" (click)="load(1,'all','approve')">{{t('approve')}}</button>
+          }@else{
+            <button class="primary" [disabled]="busy()||!reason.trim()||finish<=(selected?.finish||'')" (click)="load(1,'all','extend')">{{t('extend')}}</button>
+          }
+        </footer>
+      </section>
+    }@else{
+      @if(ending(p)>0){<button class="notice" [disabled]="busy()" (click)="load(1,'active')">{{t('ending')}} · {{ending(p)}}</button>}
+      @if(!office&&!p.choices.length){<small>{{t('missing')}}</small>}
+      <div class="metrics">
+        @for(k of filters;track k){
+          <button [disabled]="busy()" [attr.aria-pressed]="state===k" (click)="load(1,k)">{{t(k)}}<strong>{{count(p,k)}}</strong></button>
+        }
+      </div>
+      @for(r of p.data;track r.id){
+        <article [class.notice]="r.status==='expired'||r.remaining===0">
+          <div>
+            @if(office){<b>{{r.name}} · {{r.studentCode}}</b>}
+            <h2>{{title(r)}} · {{r.classCode}}</h2>
+            <small>{{r.title}} · {{r.trialDays}} {{t('days')}}</small>
+          </div>
+          <div><strong>{{t(r.status)}}</strong>
+            @if(r.start){<small><bdi>{{r.start}} — {{r.finish}}</bdi></small>}
+            @if(r.status==='active'){<p>{{r.remaining===0?t('last'):t('left')+' · '+r.remaining}}</p>}
+            @if(r.paid){<p>{{t('plan')}} · {{r.paid}}</p>}
+          </div>
+          @if(office){
+            <div class="tools">
+              @if(r.status==='pending'){<button class="primary" [disabled]="busy()" (click)="open(r)">{{t('review')}}</button>}
+              @if((r.status==='active'||r.status==='scheduled')&&!r.paid){
+                <button [disabled]="busy()" (click)="open(r)">{{t('extend')}}</button>
+              }
+              @if((r.status==='active'||r.status==='expired'||r.status==='scheduled')&&!r.paid){
+                <a routerLink="/academic/student-fees" [queryParams]="{student:r.studentId,enrollment:r.enrollmentId,start:r.nextDate}">{{t('paid')}}</a>
+              }
+            </div>
+          }
+          @if(r.start){
+            <small class="wide">{{t('attendance')}} · {{r.total}} | {{t('attended')}} {{r.attended}} · {{t('absent')}} {{r.absent}} · {{t('excused')}} {{r.excused}} · {{t('unmarked')}} {{r.unmarked}}</small>
+          }
+          <details class="wide"><summary>{{t('history')}}</summary>
+            <small>{{r.createdAt}}</small><p>{{r.reason}}</p>
+            @if(r.note){<p>{{r.note}}</p>}
+            @for(x of r.extensions;track x.after){<p><bdi>{{x.before}} → {{x.after}}</bdi> · {{x.reason}}</p>}
+          </details>
+        </article>
+      }@empty{<p>{{t('empty')}}</p>}
+      @if(p.more||p.page>1){
+        <footer><button [disabled]="busy()||p.page===1" (click)="load(p.page-1)">{{t('previous')}}</button>
+          {{p.page}}<button [disabled]="busy()||!p.more" (click)="load(p.page+1)">{{t('next')}}</button></footer>
+      }
+    }
+  }
+</main>

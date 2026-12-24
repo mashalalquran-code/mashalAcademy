@@ -1,0 +1,88 @@
+<main [attr.dir]="lang?'rtl':'ltr'" [attr.lang]="['en','ps','fa'][lang]">
+  <header>
+    <h1>{{t('title')}}</h1>
+    <select aria-label="English / پښتو / دری" [ngModel]="lang" (ngModelChange)="language($event)">
+      <option [ngValue]="0">English</option><option [ngValue]="1">پښتو</option><option [ngValue]="2">دری</option>
+    </select>
+  </header>
+  <form (ngSubmit)="load()">
+    <fieldset [disabled]="busy()">
+      <div class="tabs">
+        @for(k of ['students','teachers','classes'];track k){
+          <button type="button" [attr.aria-pressed]="view===k" (click)="view=k;load()">{{t(k)}}</button>
+        }
+      </div>
+      <label>{{t('from')}}<input type="date" required name="from" [(ngModel)]="from" (ngModelChange)="clear()"></label>
+      <label>{{t('to')}}<input type="date" required name="to" [(ngModel)]="to" (ngModelChange)="clear()"></label>
+      <label>{{t('zone')}}<select name="zone" [(ngModel)]="zone" (ngModelChange)="clear()">
+        @for(z of zones;track z){<option [value]="z">{{z}}</option>}
+      </select></label>
+      <label>{{t('trend')}}<select name="period" [(ngModel)]="period" (ngModelChange)="clear()">
+        @for(k of ['day','week','month'];track k){<option [value]="k">{{t(k)}}</option>}
+      </select></label>
+      <label>{{t('q')}}<input type="search" name="q" maxlength="120" [(ngModel)]="q" (ngModelChange)="clear()"></label>
+      <button class="primary">{{t('apply')}}</button>
+    </fieldset>
+  </form>
+  @if(busy()){<p role="status">{{t('busy')}}</p>}
+  @if(error()){<p role="alert">{{t(error())}}</p>}
+  @if(report();as r){
+    @if(!r.total.total){<section>{{t('empty')}}</section>}
+    @else{
+      <header>
+        <div><h2>{{t(view)}} · {{t(period)}}</h2><bdi>{{from}} — {{to}} · {{zone}} · {{q}}</bdi></div>
+        <div class="tools">
+          <button (click)="download(r)">Excel (.xlsx)</button>
+          <button (click)="print()" [disabled]="printing()">{{t('print')}}</button>
+        </div>
+      </header>
+      <div class="cards">
+        @for(k of cards;track k){<section>{{t(k)}}<strong>{{display(r.total,k)}}</strong></section>}
+      </div>
+      <section class="chart">
+        <h2>{{t('trend')}} · %</h2>
+        <div class="scroll">
+          <div class="bars">
+            @for(v of r.trend;track v.bucket){
+              <div class="bar" [title]="v.bucket+' · '+display(v,'rate')">
+                <b>{{display(v,'rate')}}</b>
+                <div class="track"><i [style.height.%]="v.rate??0"></i></div>
+                <small>{{v.bucket}}</small>
+              </div>
+            }
+          </div>
+        </div>
+        <p>{{t('note')}}</p><small>{{t(view==='teachers'?'teacherNote':'classNote')}}</small>
+      </section>
+      @for(grouped of [false,true];track grouped){
+        <section>
+          <header><h2>{{t(grouped?'compare':'details')}}</h2><small>{{grouped?r.groups.length:r.trend.length}}</small></header>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>{{t(grouped?view:'start')}}</th>@for(k of fields;track k){<th>{{t(k)}}</th>}</tr></thead>
+              <tbody>
+                @for(v of (grouped?(printing()?r.groups:r.groups.slice((page-1)*size,page*size)):r.trend);track v){
+                  <tr>
+                    <th scope="row">{{grouped?v.label:v.bucket}}</th>
+                    @for(k of fields;track k){
+                      <td>{{display(v,k)}}
+                        @if(k==='rate'&&v.rate!==null){<div class="meter"><i [style.width.%]="v.rate"></i></div>}
+                      </td>
+                    }
+                  </tr>
+                }
+                <tr class="total"><th>{{t('total')}}</th>@for(k of fields;track k){<td>{{display(r.total,k)}}</td>}</tr>
+              </tbody>
+            </table>
+          </div>
+          @if(grouped&&r.groups.length>size){
+            <footer><button [disabled]="page===1" (click)="page=page-1">{{t('previous')}}</button>
+              {{page}}
+              <button [disabled]="page*size>=r.groups.length" (click)="page=page+1">{{t('next')}}</button>
+            </footer>
+          }
+        </section>
+      }
+    }
+  }
+</main>

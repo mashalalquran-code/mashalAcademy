@@ -1,0 +1,55 @@
+<main [attr.dir]="lang?'rtl':'ltr'" [attr.lang]="['en','ps','fa'][lang]" [attr.aria-busy]="busy()">
+  <header>
+    <h1>{{t(office?'office':'mine')}}</h1>
+    <div>
+      <select aria-label="English / پښتو / دری" [ngModel]="lang" (ngModelChange)="language($event)">
+        <option [ngValue]="0">English</option><option [ngValue]="1">پښتو</option><option [ngValue]="2">دری</option>
+      </select>
+      @if(role==='admin'){<a routerLink="/academic/attendance-policy">{{t('settings')}}</a>}
+      @if(!office){<a routerLink="/academic/my-corrections">{{t('correct')}}</a>}
+    </div>
+  </header>
+  <p>{{t(state==='active'?'info':'snapshot')}}</p>
+  <form (ngSubmit)="load()">
+    @for(k of ['active','closed'];track k){
+      <button type="button" [disabled]="busy()" [attr.aria-pressed]="state===k" (click)="load(1,k)">{{t(k)}}</button>
+    }
+    <select name="kind" [ngModel]="kind" (ngModelChange)="load(1,state,$event)" [disabled]="busy()" [attr.aria-label]="t('all')">
+      @for(k of ['all','absent','late'];track k){<option [value]="k">{{t(k)}}</option>}
+    </select>
+    @if(office){<input type="search" name="search" [(ngModel)]="search" maxlength="120" [placeholder]="t('search')" [attr.aria-label]="t('search')">}
+    <button [disabled]="busy()">{{t('refresh')}}</button>
+  </form>
+  @if(busy()){<p role="status">{{t('busy')}}</p>}
+  @if(failed()){<p role="alert">{{t('failed')}}</p>}
+  @if(report();as page){
+    @if(page.stale){<p role="alert">{{t('stale')}}</p>}
+    @if(page.checkedAt){<small>{{t('checked')}} · {{page.checkedAt|date:'yyyy-MM-dd HH:mm:ss Z'}}</small>}
+    @if(!busy()){
+      @for(w of page.data;track w.id){
+        <article>
+          <div>
+            @if(office){<h2>{{w.name||w.username}}</h2><small>{{w.username}} · {{t(w.participantRole)}}</small>}
+            <strong>{{t(w.kind)}}</strong>
+          </div>
+          <div>
+            <b>{{w.hits}}</b> · {{w.warningDays}} {{t('days')}}
+            <small>{{t('threshold')}} · {{w.threshold}} · {{t('policy')}} {{w.version}}</small>
+          </div>
+          <div>
+            <small>{{t('last')}} · {{w.lastLesson|date:'yyyy-MM-dd HH:mm Z'}}</small>
+            <small>{{t('opened')}} · {{w.openedAt|date:'yyyy-MM-dd HH:mm Z'}}</small>
+            @if(w.closedAt){<small>{{t('ended')}} · {{w.closedAt|date:'yyyy-MM-dd HH:mm Z'}}</small>}
+          </div>
+        </article>
+      }@empty{ @if(!page.stale){<article>{{t('empty')}}</article>} }
+    }
+    @if(page.page>1||page.more){
+      <footer>
+        <button [disabled]="busy()||page.page===1" (click)="load(page.page-1)">{{t('previous')}}</button>
+        {{page.page}}
+        <button [disabled]="busy()||!page.more" (click)="load(page.page+1)">{{t('next')}}</button>
+      </footer>
+    }
+  }
+</main>

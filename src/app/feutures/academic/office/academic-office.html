@@ -1,0 +1,196 @@
+<main [attr.dir]="lang?'rtl':'ltr'" [attr.lang]="['en','ps','fa'][lang]">
+  <header>
+    <h1>{{t(mine?'mine':'title')}}</h1>
+    <div class="tools">
+      <select aria-label="Language / ژبه / زبان" [ngModel]="lang" (ngModelChange)="setLang($event)">
+        <option [ngValue]="0">English</option><option [ngValue]="1">پښتو</option><option [ngValue]="2">دری</option>
+      </select>
+      <button [disabled]="loading()||working()" (click)="load(page)" [attr.aria-label]="t('refresh')"><i class="ri-refresh-line"></i> {{t('refresh')}}</button>
+    </div>
+  </header>
+  @if(!mine){
+    <nav class="metrics">
+      @for(k of cards;track k;let i=$index){
+        <button [class.chosen]="tab===k" [attr.aria-pressed]="tab===k" (click)="switchTo(k)" [disabled]="loading()||working()">
+          <span class="glyph"><i [class]="'ri-'+icons[i]+'-line'"></i></span>
+          <span>{{t(k)}}<strong>{{totals[k] ?? '—'}}</strong></span>
+        </button>
+      }
+    </nav>
+    <div class="tools sub">
+      @if(has('qualifications.read')){<button [class.chosen]="qual" [disabled]="loading()||working()" (click)="switchTo('qualifications')"><i class="ri-user-star-line"></i>{{t('qualifications')}}</button>}
+      <button [class.chosen]="policyTab" [disabled]="loading()||working()" (click)="switchTo('policy')"><i class="ri-equalizer-line"></i>{{t('policy')}}</button>
+    </div>
+  }
+  @if(notice()){<p role="status" class="success">{{notice()}}</p>}
+  @if(error()){<p role="alert" class="danger">{{error()}} <button (click)="load(page)" [disabled]="loading()||working()">{{t('retry')}}</button></p>}
+  <section class="sheet" [attr.aria-busy]="loading()">
+    <header>
+      <h2>{{t(tab)}} @if(!policyTab&&!loading()){<small>{{total}}</small>}</h2>
+      @if(policyTab && has('audit.read')){
+        <button (click)="open('history')" [disabled]="loading()||working()">{{t('history')}}</button>
+      }@else if(qual){
+        @if(!mine && has('qualifications.manage') && directory){
+          <button class="primary" (click)="open('grant')" [disabled]="loading()||working()||!!error()">{{t('grant')}}</button>
+        }
+      }@else if(!policyTab && editable){
+        <button class="primary" (click)="open('add')" [disabled]="loading()||working()||!!error()"><i class="ri-add-line"></i>{{t('add')}}</button>
+      }
+    </header>
+    @if(!policyTab){
+      <form ngNoForm class="bar" (submit)="$event.preventDefault();load(1,false)">
+        <input type="search" maxlength="160" [(ngModel)]="q" [placeholder]="t('search')" [attr.aria-label]="t('search')">
+        <select [ngModel]="filter" [attr.aria-label]="t('status')" [disabled]="loading()" (ngModelChange)="filter=$event;load(1,false)">
+          <option value="">{{t('all')}}</option>
+          @if(qual){<option value="approved">{{t('approved')}}</option><option value="revoked">{{t('revoked')}}</option>}
+          @else {<option value="true">{{t('active')}}</option><option value="false">{{t('inactive')}}</option>}
+        </select>
+        <button [disabled]="loading()"><i class="ri-search-line"></i>{{t('search')}}</button>
+      </form>
+    }
+    @if(loading()){<p class="empty" role="status"><span class="spin"></span> {{t('wait')}}</p>}
+    @else if(policyTab && policy['version']){
+      <form ngNoForm (submit)="$event.preventDefault();review()">
+        <fieldset [disabled]="working()||!has('policy.manage')" class="fields">
+          @for(k of limits;track k){
+            <label>{{t(k)}}<input type="number" min="1" required [max]="k==='maxGroupSize'?2147483647:1440" [(ngModel)]="policy[k]" (ngModelChange)="preview=null;notice.set('')"></label>
+          }
+        </fieldset>
+        @if(has('policy.manage')){<button class="primary" [disabled]="working()">{{t('preview')}}</button>}
+      </form>
+      @if(working()&&!panel.open){<p role="status"><span class="spin"></span> {{t('wait')}}</p>}
+      @if(preview;as p){
+        <div class="impact">
+          <h3>{{t('impact')}}</h3>
+          <p>{{t('newly')}} · {{p['newlyOutside']}} &nbsp; {{t('active')}} · {{p['activeOutside']}}</p>
+          @for(key of p['changedFields'];track key){<p>{{t(key)}} <bdi>{{p['current'][key]}} → {{p['proposed'][key]}}</bdi></p>}
+          @empty {<p>{{t('noChange')}}</p>}
+          @for(item of p['affected'];track item.id){<p>{{title(item)}} · {{item.code}} · {{t('lessonMinutes')}} {{item.lessonMinutes}} · {{t('groupSize')}} {{item.groupSize ?? t('unlimited')}}</p>}
+          @if(impactPages>1){<div class="tools"><button [disabled]="working()||impactPage===1" (click)="review(impactPage-1)">{{t('previous')}}</button>{{impactPage}} / {{impactPages}}<button [disabled]="working()||impactPage>=impactPages" (click)="review(impactPage+1)">{{t('next')}}</button></div>}
+          <p>{{t('unchanged')}}</p>
+          @if(p['changedFields'].length){<button class="primary" [disabled]="working()" (click)="commit()">{{t('save')}}</button>}
+        </div>
+      }
+    }@else if(!policyTab){
+      @for(r of rows;track r['id']){
+        <article>
+          <div class="item">
+            <h3>{{qual?(mine?r['subject']:r['teacherName']):title(r)}}</h3>
+            <small dir="auto">{{qual?r['teacherCode']:r['code']}}</small>
+          </div>
+          <div class="meta">
+            @if(qual){
+              <span>{{r['subject']}} · {{r['level']}} · {{r['language']}}</span>
+              <small>{{(r['revokedAt']||r['approvedAt']) | date:'yyyy-MM-dd'}}</small>
+            }@else if(isCourse){
+              <span>{{lookup('subjects',r['subjectId'])}} · {{lookup('levels',r['levelId'])}}</span>
+              <small>{{t('lessonCount')}} {{r['lessonCount']}} · {{t('totalMinutes')}} {{r['totalMinutes']}} · {{t('groupSize')}} {{r['groupSize'] ?? t('unlimited')}}</small>
+            }@else if(tab==='subjects'){<span>{{lookup('categories',r['categoryId'])}}</span>}
+            @else{<span>{{r['namePs']||r['nameFa']||''}}</span>}
+          </div>
+          <span class="status" [class.good]="qual?r['status']==='approved':r['isActive']">{{t(qual?r['status']:(r['isActive']?'active':'inactive'))}}</span>
+          @if(!mine){
+            <div class="tools actions">
+              @if(!qual){<button (click)="open(editable?'edit':'view',r)">{{t(editable?'edit':'view')}}</button>}
+              @else if(r['status']==='approved'){
+                <button (click)="open('check',r)">{{t('check')}}</button>
+                @if(has('qualifications.manage')){<button class="warn" (click)="open('revoke',r)">{{t('revoke')}}</button>}
+              }
+              @if(has('audit.read')){<button [title]="t('history')" [attr.aria-label]="t('history')" (click)="open('history',r)"><i class="ri-history-line"></i></button>}
+            </div>
+          }
+        </article>
+      }@empty { @if(!error()){<p class="empty">{{t('empty')}}</p>} }
+      @if(pages>1){<footer><button [disabled]="page===1" (click)="load(page-1,false)">{{t('previous')}}</button>{{page}} / {{pages}}<button [disabled]="page>=pages" (click)="load(page+1,false)">{{t('next')}}</button></footer>}
+    }
+  </section>
+  <dialog #panel aria-labelledby="office-heading" (cancel)="working() && $event.preventDefault()">
+    <header><h2 id="office-heading">{{t(mode)}} · {{t(tab)}}</h2><button [disabled]="working()" (click)="panel.close()" [attr.aria-label]="t('close')">✕</button></header>
+    @if(panel.open){
+      @if(working()){<p role="status"><span class="spin"></span> {{t('wait')}}</p>}
+      @if(dialogError()){<p class="danger" role="alert">{{dialogError()}}</p>}
+      @if(mode==='history'){
+        @for(log of records;track $index){
+          <details><summary>{{log['action']}} · {{log['actorUsername']||t('system')}} · {{log['createdAt']|date:'yyyy-MM-dd HH:mm'}}</summary>
+            @if(log['oldValues']){<b>{{t('before')}}</b><pre dir="ltr">{{log['oldValues']|json}}</pre>}
+            <b>{{t('after')}}</b><pre dir="ltr">{{log['newValues']|json}}</pre>
+          </details>
+        }@empty { @if(!working()){<p>{{t('empty')}}</p>} }
+        @if(historyPages>1){<footer><button [disabled]="working()||historyPage===1" (click)="pageLog(historyPage-1)">{{t('previous')}}</button>{{historyPage}} / {{historyPages}}<button [disabled]="working()||historyPage>=historyPages" (click)="pageLog(historyPage+1)">{{t('next')}}</button></footer>}
+      }@else if(mode==='check'){
+        <p>{{selected['teacherName']}} · {{selected['subject']}} · {{selected['level']}} · {{selected['language']}}</p>
+        @if(courseOptions.length){
+          <label>{{t('courses')}}<select [(ngModel)]="form['courseId']" [disabled]="working()" (ngModelChange)="checkResult=null">
+            <option [ngValue]="undefined">{{t('select')}}</option>
+            @for(x of courseOptions;track x['id']){<option [value]="x['id']">{{title(x)}} · {{x['code']}}</option>}
+          </select></label>
+          <button class="primary" [disabled]="working()||!form['courseId']" (click)="check()">{{t('check')}}</button>
+          @if(checkResult;as result){
+            @for(k of ['canTeach','canReceiveNewStudents'];track k){<p [class]="result[k]?'success':'danger'">{{t(k)}} · {{t(result[k]?'yes':'no')}}</p>}
+            @for(reason of result['reasons'];track reason){<p>{{t(reason)}}</p>}
+          }
+        }@else if(!working()){<p>{{t('empty')}}</p>}
+      }@else if((mode!=='edit'&&mode!=='view')||form['id']){
+        @if(mode==='grant'&&!teacherLabel){
+          <form ngNoForm class="bar" (submit)="$event.preventDefault();find()">
+            <input [(ngModel)]="teacherSearch" [placeholder]="t('find')" [attr.aria-label]="t('find')" maxlength="120">
+            <button [disabled]="working()">{{t('search')}}</button>
+          </form>
+          @for(x of teachers;track x['userId']){
+            <button class="person" [disabled]="working()||!['active','pending','restricted'].includes(x['status'])" (click)="choose(x)">{{x['firstName']}} {{x['lastName']}} · {{x['teacherCode']}} · {{x['statusName']}}</button>
+          }@empty { @if(!working()){<p>{{t('empty')}}</p>} }
+          @if(more||teacherOffset){<footer><button [disabled]="working()||!teacherOffset" (click)="find(teacherOffset-8)">{{t('previous')}}</button><button [disabled]="working()||!more" (click)="find(teacherOffset+8)">{{t('next')}}</button></footer>}
+        }@else{
+          <form ngNoForm (submit)="$event.preventDefault();save()">
+            <fieldset class="fields" [disabled]="working()||mode==='view'">
+              @if(qual){
+                @if(mode==='grant'){<button type="button" class="wide" (click)="form['teacherName']='';form['teacherId']=''">{{teacherLabel}} ✎</button>}
+                @else {<p class="wide">{{selected['teacherName']}} · {{selected['subject']}} · {{selected['level']}} · {{selected['language']}}</p>}
+              }@else{
+                <label>{{t('code')}} *<input dir="ltr" required maxlength="64" pattern="[A-Za-z][A-Za-z0-9\-]{0,63}" [(ngModel)]="form['code']"></label>
+                <label>{{t('sortOrder')}}<input type="number" min="0" required [(ngModel)]="form['sortOrder']"></label>
+                @for(k of names;track k){<label>{{t(k)}} {{k==='nameEn'?'*':''}}<input [dir]="k==='nameEn'?'ltr':'rtl'" maxlength="160" [required]="k==='nameEn'" [(ngModel)]="form[k]"></label>}
+                <label class="tick"><input type="checkbox" [(ngModel)]="form['isActive']">{{t('active')}}</label>
+              }
+              @for(k of combo;track k){
+                <label>{{t(k)}} *<select required [(ngModel)]="form[k]"><option value="">{{t('select')}}</option>
+                  @for(x of choices(k);track x['id']){<option [value]="x['id']">{{title(x)}} · {{x['code']}}</option>}
+                </select></label>
+              }
+              @if(qual){<label class="wide">{{t('reason')}} *<textarea maxlength="1000" required [(ngModel)]="form['reason']"></textarea></label>}
+              @if(isCourse){
+                <label class="tick wide"><input type="checkbox" [(ngModel)]="form['unlimited']">{{t('groupSize')}} · {{t('unlimited')}}</label>
+                @for(k of nums;track k){
+                  @if(k!=='groupSize'||!form['unlimited']){
+                    <label>{{t(k)}} *<input required type="number" min="1" [attr.max]="k==='groupSize'?policy['maxGroupSize']:null" [(ngModel)]="form[k]"></label>
+                  }
+                }
+                <small class="wide">{{t('lessonMinutes')}} {{policy['minLessonMinutes']}}–{{policy['maxLessonMinutes']}} · {{t('maxGroupSize')}} {{policy['maxGroupSize']}} · {{t('totalMinutes')}} {{form['lessonMinutes']*form['lessonCount']}}</small>
+                <div class="wide"><h3>{{t('languages')}} *</h3><div class="tools">
+                  @for(x of languages;track x['id']){
+                    <label class="tick"><input type="checkbox" [checked]="form['languageIds'].includes(x['id'])" (change)="toggleLanguage(x['id'])">{{title(x)}}</label>
+                  }
+                </div></div>
+                <h3 class="wide">{{t('requirements')}}</h3>
+                @for(r of form['requirements'];track r;let i=$index){
+                  <div class="wide block">
+                    <label>English *<textarea maxlength="2000" required [(ngModel)]="r.textEn"></textarea></label>
+                    <label>پښتو<textarea dir="rtl" maxlength="2000" [(ngModel)]="r.textPs"></textarea></label>
+                    <label>دری<textarea dir="rtl" maxlength="2000" [(ngModel)]="r.textFa"></textarea></label>
+                    <div class="tools"><label class="tick"><input type="checkbox" [(ngModel)]="r.isRequired">{{t('required')}}</label>
+                      @if(mode!=='view'){<button type="button" (click)="form['requirements'].splice(i,1)">{{t('remove')}}</button>}
+                    </div>
+                  </div>
+                }
+                @if(mode!=='view'){<button type="button" class="wide" [disabled]="form['requirements'].length>=100" (click)="form['requirements'].push({textEn:'',isRequired:true})">+ {{t('add')}}</button>}
+              }
+            </fieldset>
+            <footer><button type="button" (click)="panel.close()" [disabled]="working()">{{t('close')}}</button>
+              @if(mode!=='view'){<button class="primary" [disabled]="working()">{{t(mode==='revoke'?'revoke':'save')}}</button>}
+            </footer>
+          </form>
+        }
+      }
+    }
+  </dialog>
+</main>

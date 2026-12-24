@@ -1,0 +1,96 @@
+<main [attr.dir]="lang?'rtl':'ltr'">
+  <header>
+    <h1>{{t('title')}}</h1>
+    <select aria-label="English / پښتو / دری" [ngModel]="lang" (ngModelChange)="language($event)">
+      <option [ngValue]="0">English</option><option [ngValue]="1">پښتو</option><option [ngValue]="2">دری</option>
+    </select>
+  </header>
+  <div class="tools">
+    @if(!mine){
+      <button [disabled]="busy()" (click)="load('list',1,'')">{{t('parents')}}</button>
+      <button [disabled]="busy()" (click)="load('rules')">{{t('rules')}}</button>
+    }
+    <button [disabled]="busy()" (click)="load(mode)">{{t('refresh')}}</button>
+  </div>
+  @if(busy()){<p role="status">{{t('wait')}}</p>}
+  @if(message()){<p aria-live="polite">{{t(message())}}</p>}
+  @if(mode==='rules'&&rules().length){
+    <h2>{{t('rules')}}</h2><p>{{t('info')}}</p>
+    @if(manage){
+      <section>
+        <div class="rules">
+          @for(x of tiers;track $index){
+            <label>{{t('child')}} {{$index+1}} %
+              <input inputmode="decimal" maxlength="6" [disabled]="busy()||$index===0" [(ngModel)]="tiers[$index]">
+            </label>
+          }
+        </div>
+        <div class="tools">
+          <button [disabled]="busy()" (click)="tiers.push('0')">{{t('add')}}</button>
+          <button [disabled]="busy()||tiers.length===1" (click)="tiers.pop()">{{t('remove')}}</button>
+        </div>
+        <label>{{t('reason')}}<textarea maxlength="500" [(ngModel)]="reason" [disabled]="busy()"></textarea></label>
+        <button class="primary" [disabled]="busy()||!reason.trim()" (click)="load('rules',1,parent,'publish')">{{t('publish')}}</button>
+      </section>
+    }
+    @for(r of rules();track r.version){
+      <article><bdi>v{{r.version}} · {{percent(r.tiers)}}</bdi><small>{{r.createdAt}} · {{r.username}} · {{r.reason}}</small></article>
+    }
+  }
+  @if(family();as f){
+    <h2>{{f.owner.name}} · {{f.owner.username}}</h2>
+    @if(manage){
+      <p class="summary">{{t('verify')}}</p>
+      <label>{{t('reason')}}<textarea [disabled]="busy()" maxlength="500" [(ngModel)]="reason"></textarea></label>
+    }
+    @for(c of f.children;track c.id){
+      <article>
+        <div><b>{{c.name}}</b> · {{c.studentCode}}<small>{{c.linkedAt}}</small></div>
+        @if(c.endedAt){<small>{{t('ended')}} · {{c.endedAt}} · {{c.endReason}}</small>}
+        @else{
+          @if(c.position){<strong>{{t('child')}} {{c.position}} · {{(c.points||0)/100}}%</strong>}
+          @else{<small>{{t('inactive')}}</small>}
+          @if(manage){<button [disabled]="busy()||!reason.trim()" (click)="load('family',1,parent,'unlink',c)">{{t('unlink')}}</button>}
+        }
+      </article>
+    }@empty{<p>{{t('empty')}}</p>}
+  }
+  @if(page();as result){
+    <form (ngSubmit)="load(mode)">
+      <fieldset [disabled]="busy()">
+        <label>{{t(mode==='list'?'parents':'child')}}<input type="search" name="q" maxlength="120" [placeholder]="t('find')" [(ngModel)]="query"></label>
+        <button>{{t('search')}}</button>
+      </fieldset>
+    </form>
+    @if(mode==='family'&&manage){
+      <section>
+        @for(c of chosen;track c.id){<div>{{$index+1}} · {{c.name}} · {{c.studentCode}}</div>}
+        <button class="primary" [disabled]="busy()||!reason.trim()||!chosen.length" (click)="load('family',1,parent,'link')">{{t('link')}}</button>
+      </section>
+    }
+    <div class="browse">
+      @for(p of result.data;track p.id){
+        <button [disabled]="busy()" [attr.aria-pressed]="contains(p)" (click)="mode==='list'?load('family',1,p.id):toggle(p)">
+          <b>{{p.name||p.username}}</b><small>{{p.username}} {{p.studentCode}}</small>
+        </button>
+      }@empty{<p>{{t('empty')}}</p>}
+    </div>
+    @if(result.more||result.page>1){
+      <footer>
+        <button [disabled]="busy()||result.page===1" (click)="load(mode,result.page-1)">{{t('previous')}}</button>
+        {{result.page}}
+        <button [disabled]="busy()||!result.more" (click)="load(mode,result.page+1)">{{t('next')}}</button>
+      </footer>
+    }
+  }
+  @if(family();as f){
+    <h2>{{t('history')}}</h2><small>{{t('note')}}</small>
+    @for(v of f.fees;track v.id){
+      <article>
+        <div>{{v.studentCode}} · {{v.code}}<small><bdi>{{v.start}} — {{v.finish}}</bdi></small></div>
+        <div>{{t('child')}} {{v.childPosition}} · {{v.siblingPoints/100}}% · v{{v.ruleVersion}}</div>
+        <div><bdi>{{v.base}} → {{v.net}} {{v.currency}}</bdi> · {{t(v.cycle)}}</div>
+      </article>
+    }@empty{<p>{{t('empty')}}</p>}
+  }
+</main>

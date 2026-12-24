@@ -1,0 +1,107 @@
+<main [attr.dir]="lang?'rtl':'ltr'" [attr.aria-busy]="busy()">
+  <header>
+    <h1>{{t(office?'office':'mine')}}</h1>
+    <div class="tools">
+      @for(languageName of ['English','پښتو','دری'];track languageName){
+        <button [class.active]="lang===$index" (click)="language($index)">{{languageName}}</button>
+      }
+      <button (click)="load()" [disabled]="busy()||!!selected">{{t('refresh')}}</button>
+    </div>
+  </header>
+  @if(busy()){<p role="status">{{t('busy')}}</p>}
+  @if(notice()){<p aria-live="polite">{{t(notice())}}</p>}
+  @if(error()){<p role="alert">{{t(error())}}</p>}
+  @if(available();as sheet){
+    <section>
+      <h2>{{t('eligible')}}</h2>
+      <p>{{t('hint')}}</p>
+      @for(r of sheet.data;track r.id){
+        <article>
+          <div>
+            <strong>{{title(r)}} · {{r.classCode}}</strong>
+            <small>{{r.startsAt|date:'yyyy-MM-dd HH:mm Z'}}</small>
+          </div>
+          <span>{{t(r.status)}}</span>
+          <small>{{t('until')}} · {{r.deadline|date:'yyyy-MM-dd HH:mm Z'}}</small>
+          @if(selected!==r){
+            <button (click)="choose(r)" [disabled]="busy()||!!selected">{{t('eligible')}}</button>
+          }@else{
+            <form (ngSubmit)="load(1,1,'submit')">
+              <label>{{t('target')}}
+                <select name="target" [(ngModel)]="target" required [disabled]="busy()">
+                  <option value="" disabled>—</option>
+                  @for(s of statuses;track s){@if(s!==r.status){<option [value]="s">{{t(s)}}</option>}}
+                </select>
+              </label>
+              <label>{{t('reason')}}<textarea name="reason" required maxlength="500" [disabled]="busy()" [(ngModel)]="reason"></textarea></label>
+              <label>{{t('evidence')}}<textarea name="evidence" maxlength="1000" [disabled]="busy()" [(ngModel)]="evidence"></textarea></label>
+              <div class="tools">
+                <button class="primary" [disabled]="busy()||!target||!reason.trim()">{{t('send')}}</button>
+                <button type="button" [disabled]="busy()" (click)="choose(null)">{{t('cancel')}}</button>
+              </div>
+            </form>
+          }
+        </article>
+      }@empty{<p>{{t('empty')}}</p>}
+      @if(sheet.page>1||sheet.more){
+        <footer>
+          <button [disabled]="busy()||!!selected||sheet.page===1" (click)="load(requests()?.page||1,sheet.page-1)">{{t('previous')}}</button>
+          {{sheet.page}}
+          <button [disabled]="busy()||!!selected||!sheet.more" (click)="load(requests()?.page||1,sheet.page+1)">{{t('next')}}</button>
+        </footer>
+      }
+    </section>
+  }
+  @if(requests();as list){
+    <section>
+      <header>
+        <h2>{{t('history')}}</h2>
+        <div class="tools">
+          @for(k of filters;track k){
+            <button [class.active]="filter===k" [disabled]="busy()||!!selected" (click)="load(1,available()?.page||1,'',k)">{{t(k)}}</button>
+          }
+        </div>
+      </header>
+      @for(r of list.data;track r.id){
+        <article>
+          <div>
+            @if(office){<strong>{{r.name}} · {{r.username}}</strong><small>{{t(r.participantRole)}}</small>}
+            <p>{{title(r)}} · {{r.classCode}}</p>
+            <small>{{r.startsAt|date:'yyyy-MM-dd HH:mm Z'}}</small>
+          </div>
+          <div>{{t(r.previousStatus||'')}} {{lang?'←':'→'}} <strong>{{t(r.requestedStatus||'')}}</strong></div>
+          <span [class]="r.status">{{t(r.status)}}</span>
+          @if(office&&r.status==='pending'&&selected!==r){
+            <button class="primary" [disabled]="busy()||!!selected" (click)="choose(r)">{{t('review')}}</button>
+          }
+          <details [open]="selected===r||!!r.decisionReason">
+            <summary>{{t('details')}} · {{r.createdAt|date:'yyyy-MM-dd HH:mm Z'}}</summary>
+            <p><strong>{{t('reason')}}</strong> · {{r.reason}}</p>
+            @if(r.evidence){<p>{{t('evidence')}} · {{r.evidence}}</p>}
+            @if(r.decisionReason){
+              <p><strong>{{t(r.status)}}</strong> · {{r.decisionReason}}</p>
+              <small>{{r.reviewer}} {{r.reviewedAt|date:'yyyy-MM-dd HH:mm Z'}}</small>
+            }
+          </details>
+          @if(selected===r&&office){
+            <form>
+              <label>{{t('reply')}}<textarea name="reply" required maxlength="500" [disabled]="busy()" [(ngModel)]="reason"></textarea></label>
+              <div class="tools">
+                <button type="button" class="primary" [disabled]="busy()||!reason.trim()" (click)="load(1,1,'approved')">{{t('approve')}}</button>
+                <button type="button" class="rejected" [disabled]="busy()||!reason.trim()" (click)="load(1,1,'rejected')">{{t('reject')}}</button>
+                <button type="button" [disabled]="busy()" (click)="choose(null)">{{t('cancel')}}</button>
+              </div>
+            </form>
+          }
+        </article>
+      }@empty{<p>{{t('empty')}}</p>}
+      @if(list.page>1||list.more){
+        <footer>
+          <button [disabled]="busy()||!!selected||list.page===1" (click)="load(list.page-1,available()?.page||1)">{{t('previous')}}</button>
+          {{list.page}}
+          <button [disabled]="busy()||!!selected||!list.more" (click)="load(list.page+1,available()?.page||1)">{{t('next')}}</button>
+        </footer>
+      }
+    </section>
+  }
+</main>

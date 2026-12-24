@@ -1,0 +1,30 @@
+:host{display:block;color:var(--academy-text);--edge:var(--academy-border);--paper:var(--academy-surface)}
+*{min-width:0;box-sizing:border-box}
+main,section{display:grid;gap:18px}
+main{max-width:1390px;margin:auto;padding:clamp(10px,2vw,28px);line-height:1.55}
+header,.tools,nav,fieldset{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+header{justify-content:space-between}
+h1,h2,p{margin:0}h1,h2,strong{color:var(--academy-heading)}
+h1{font-size:clamp(23px,3vw,32px)}h2{font-size:18px}
+fieldset,.card,.sheet{border-radius:16px;background:var(--paper);border:1px solid var(--edge);padding:16px;margin:0}
+fieldset{align-items:end}label{flex:1 1 148px;display:grid;gap:5px}
+button,input,select{min-height:44px;background:var(--paper);border:1px solid var(--edge);border-radius:10px;padding:8px 13px;color:inherit;font:inherit}
+button{cursor:pointer}button:disabled{opacity:.55;cursor:wait}
+.primary{background:var(--academy-primary);color:white}
+[aria-pressed=true],button:hover{background:var(--academy-primary-soft);color:var(--academy-primary-soft-text)}
+:focus-visible{outline:3px solid var(--academy-primary);outline-offset:2px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.focus{border-block-start:3px solid var(--academy-primary)}
+strong{display:block;text-align:match-parent;font-size:clamp(18px,2vw,26px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+small,p,span,header bdi{color:var(--academy-muted);font-size:14px}
+.scroll{overflow:auto;max-height:62vh;margin-top:12px}
+table{width:100%;border-spacing:0;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:start;padding:12px;border-bottom:1px solid var(--edge);white-space:nowrap}
+th{position:sticky;top:0;background:var(--paper);color:var(--academy-heading)}
+tbody tr:hover{background:var(--academy-primary-soft);color:var(--academy-primary-soft-text)}
+[role=alert]{padding:12px;border-inline-start:4px solid var(--academy-danger,#c43c51)}
+[role=status]:before{display:inline-block;content:'';margin-inline-end:10px;width:15px;height:15px;border:2px solid var(--edge);border-top-color:var(--academy-primary);border-radius:50%}
+@media(prefers-reduced-motion:no-preference){[role=status]:before{animation:spin 1s linear infinite}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.card,.sheet,fieldset{padding:10px}.cards{gap:7px}fieldset>*{flex:1 1 100%}nav button{flex:auto}span{display:block}input,select{width:100%}}

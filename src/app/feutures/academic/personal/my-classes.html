@@ -1,0 +1,105 @@
+<section [class.compact]="compact()" [attr.dir]="lang?'rtl':'ltr'" [attr.lang]="['en','ps','fa'][lang]" [attr.aria-busy]="busy()">
+  <header>
+    <h2>{{t(compact()?'my':auth.role()==='teacher'?'teaching':'learning')}}</h2>
+    @if(!compact()&&auth.role()==='student'){
+      <a routerLink="/academic/my-attendance">{{lang===1?'زما حاضري':lang===2?'حاضری من':'My attendance'}}</a>
+    }
+    @if(compact()){
+      <a routerLink="/academic/my-classes">{{t('openCalendar')}}</a>
+    }@else{
+      <div class="tools">
+        <select aria-label="English / پښتو / دری" [ngModel]="lang" (ngModelChange)="setLang($event)">
+          <option [ngValue]="0">English</option><option [ngValue]="1">پښتو</option><option [ngValue]="2">دری</option>
+        </select>
+        <label>{{t('zoneLabel')}}
+          <select dir="ltr" [disabled]="busy()" [ngModel]="zone" (ngModelChange)="setZone($event)">
+            @for(z of zones;track z){<option [value]="z">{{z}}</option>}
+          </select>
+        </label>
+        <button [disabled]="busy()" (click)="load()">{{t('refresh')}}</button>
+      </div>
+    }
+  </header>
+  @if(runError()){<p role="alert">{{t('runError')}}</p>}
+  @if(saving()){<p role="status">{{t('wait')}}</p>}
+  @if(busy()){<p role="status">{{t('wait')}}</p>}
+  @else if(failed()){<p role="alert">{{t('failed')}} <button (click)="load()">{{t('retry')}}</button></p>}
+  @else if(groups();as list){
+    @if(lessons();as schedule){
+      @if(compact()){
+        <div class="summary">
+          <div><small>{{t('my')}}</small><strong>{{list.pagination.total}}</strong></div>
+          <div><small>{{t('upcoming')}}</small><strong>{{schedule.pagination.total}}</strong></div>
+          @if(schedule.data[0];as first){
+            <div class="feature"><small>{{t(status(first))}} · {{first.classCode}}</small>
+              <h3>{{title(first)}}</h3><bdi dir="ltr">{{first.localStart}} · {{zone}}</bdi>
+              @if(minutes(first)>0&&minutes(first)<=60){<small>{{t('inMinutes')}} {{minutes(first)}}</small>}
+            </div>
+          }@else{<p>{{t('none')}}</p>}
+        </div>
+      }@else{
+        <div class="layout">
+          <aside>
+            <h3>{{t('my')}} · {{list.pagination.total}}</h3>
+            <button class="item" [class.chosen]="!selected" (click)="choose(null)">{{t('allClasses')}}</button>
+            @for(g of list.data;track g.classId){
+              <button class="item" [class.chosen]="selected?.classId===g.classId" [attr.aria-pressed]="selected?.classId===g.classId" (click)="choose(g)">
+                <small>{{g.classCode}} · {{language(g)}}</small>
+                <b>{{title(g)}}</b>
+                @if(auth.role()==='teacher'){
+                  <small>{{t('activeCount')}} {{g.activeStudents}} / {{g.capacity ?? t('unlimited')}}</small>
+                }@else{<small>{{t('teacher')}} · {{g.teacherName}}</small>}
+              </button>
+            }@empty{<p>{{t('noClasses')}}</p>}
+            @if(list.pagination.pages>1){
+              <footer><button [disabled]="groupPage===1" (click)="move(true,-1)">{{t('previous')}}</button>
+                {{groupPage}} / {{list.pagination.pages}}
+                <button [disabled]="groupPage>=list.pagination.pages" (click)="move(true,1)">{{t('next')}}</button></footer>
+            }
+          </aside>
+          <article>
+            <header><h3>{{t(day?'calendar':'upcoming')}} · {{schedule.pagination.total}}</h3>
+              @if(selected;as chosen){<button class="chosen" (click)="choose(null)">{{chosen.classCode}} ×</button>}
+            </header>
+            <div class="tools">
+              <button [class.chosen]="!day" (click)="setDay('')">{{t('reset')}}</button>
+              <button (click)="today()">{{t('today')}}</button>
+              <input type="date" [attr.aria-label]="t('date')" [ngModel]="day" (ngModelChange)="setDay($event)">
+            </div>
+            <small dir="ltr">{{zone}}</small>
+            @for(l of schedule.data;track l.id){
+              <div class="slot" [class.feature]="status(l)==='running'">
+                <div dir="ltr"><b>{{l.localStart.slice(11)}} – {{l.localEnd.slice(11)}}</b>
+                  <small>{{l.localStart.slice(0,10)}} @if(l.localStart.slice(0,10)!==l.localEnd.slice(0,10)){ → {{l.localEnd.slice(0,10)}} }</small>
+                </div>
+                <div><h3>{{title(l)}}</h3><small>{{l.classCode}}</small></div>
+                @if(status(l)!=='nextLesson'){
+                  <div>
+                    <b>{{t(status(l))}}</b>
+                    @if(auth.role()==='teacher'){
+                      @if(l.startedLate){<small>{{t('lateStart')}}</small>}
+                      @if(l.endedEarly){<small>{{t('earlyEnd')}}</small>}
+                      @if(l.elapsedSeconds!=null){<small>{{t('recorded')}} {{(l.elapsedSeconds/60).toFixed(1)}}</small>}
+                      @if(canEnd(l)||l.runStatus==='ended'||l.runStatus==='needsReview'){
+                        <a [routerLink]="['/academic/attendance',l.id]">{{lang===1?'حاضري':lang===2?'حاضری':'Attendance'}}</a>
+                      }
+                      @if(l.runStatus==='ready'||canEnd(l)){
+                        <button class="chosen" [disabled]="saving()" (click)="mark(l)">{{t(canEnd(l)?'endRun':'startRun')}}</button>
+                      }
+                    }
+                  </div>
+                }
+                @else if(minutes(l)<=60){<small>{{t('inMinutes')}} {{minutes(l)}}</small>}
+              </div>
+            }@empty{<p class="empty">{{t('none')}}</p>}
+            @if(schedule.pagination.pages>1){
+              <footer><button [disabled]="lessonPage===1" (click)="move(false,-1)">{{t('previous')}}</button>
+                {{lessonPage}} / {{schedule.pagination.pages}}
+                <button [disabled]="lessonPage>=schedule.pagination.pages" (click)="move(false,1)">{{t('next')}}</button></footer>
+            }
+          </article>
+        </div>
+      }
+    }
+  }
+</section>

@@ -1,0 +1,29 @@
+:host{display:block;min-width:0;color:var(--academy-text);--paper:var(--academy-surface);--line:var(--academy-border);--ink:var(--academy-heading);--wash:var(--academy-surface-secondary);--accent:var(--academy-primary-soft-text)}
+*{min-width:0;box-sizing:border-box}
+section{margin:auto;max-width:1440px;padding:clamp(12px,2vw,26px);font-size:14px;line-height:1.55}
+section,aside,article,.item,.feature{display:grid;align-content:start;gap:14px}
+header,.tools,footer,label{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+header,footer{justify-content:space-between}
+.compact,aside,article{padding:clamp(12px,2vw,22px);border:1px solid var(--line);border-radius:18px;background:var(--paper)}
+.compact{margin-block:16px}
+h2,h3,p,small,b,bdi{margin:0;overflow-wrap:anywhere}
+h2,h3,strong,b{color:var(--ink);font-weight:700}
+h2{font-size:clamp(21px,2vw,28px)}
+.compact h2,h3{font-size:17px}
+small{display:block;color:var(--academy-muted);font-size:13px}
+.summary,.layout,.slot{display:grid;gap:16px;align-items:center}
+.summary{grid-template-columns:1fr 1fr 2fr}
+.summary>div{padding:12px 16px;border-radius:12px}
+strong{display:block;font-size:30px;font-variant-numeric:tabular-nums}
+.layout{grid-template-columns:minmax(250px,1fr) 2fr;align-items:start}
+.slot{grid-template-columns:1fr 1.4fr auto;padding:16px 8px;border-block-start:1px solid var(--line);font-variant-numeric:tabular-nums}
+button,input,select,a{max-width:100%;font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:10px;min-height:42px;padding:8px 12px}
+button,a{cursor:pointer;text-decoration:none;font-weight:600;overflow-wrap:anywhere}
+button:disabled{cursor:not-allowed;opacity:.55}
+.item{text-align:start;gap:4px;padding:14px}
+button:hover:not(:disabled),a,.chosen,.feature{background:var(--academy-primary-soft);color:var(--accent);border-color:var(--academy-primary)}
+.feature{gap:4px;border-inline-start:4px solid var(--academy-primary);border-radius:10px}
+.empty,[role]{background:var(--wash);padding:20px;border-radius:12px}
+:focus-visible{outline:3px solid var(--academy-primary);outline-offset:2px}
+@media(max-width:920px){.layout{grid-template-columns:1fr}.summary{grid-template-columns:1fr 1fr}.summary>:last-child{grid-column:1/-1}}
+@media(max-width:600px){.slot{grid-template-columns:1fr;gap:7px}.tools>*{flex:auto}input,select{font-size:16px}.summary>div{padding:10px}section{padding:8px}.compact{padding:14px}}

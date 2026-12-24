@@ -1,0 +1,79 @@
+<main [attr.dir]="lang?'rtl':'ltr'" [attr.lang]="['en','ps','fa'][lang]">
+  <header>
+    <h1>{{t(mine?'own':'heading')}}</h1>
+    <select aria-label="English / پښتو / دری" [ngModel]="lang" (ngModelChange)="language($event)">
+      <option [ngValue]="0">English</option><option [ngValue]="1">پښتو</option><option [ngValue]="2">دری</option>
+    </select>
+  </header>
+  <form ngNoForm (submit)="$event.preventDefault();load()">
+    <fieldset [disabled]="busy()||!!selected">
+      <label>{{t('month')}}<input type="month" required [(ngModel)]="month" (ngModelChange)="clear()"></label>
+      <label>{{t('zone')}}<select dir="ltr" [(ngModel)]="zone" (ngModelChange)="clear()">
+        @for(z of zones;track z){<option [value]="z">{{z}}</option>}
+      </select></label>
+      <label>{{t('status')}}<select [(ngModel)]="status" (ngModelChange)="clear()">
+        <option value="">{{t('all')}}</option><option value="pending">{{t('pending')}}</option>
+        @for(v of choices;track v){<option [value]="v">{{t(v)}}</option>}
+      </select></label>
+      <label>{{t('search')}}<input type="search" maxlength="160" [(ngModel)]="query" (ngModelChange)="clear()" [placeholder]="t(mine?'courses':'find')"></label>
+      <button class="primary">{{t('refresh')}}</button>
+    </fieldset>
+  </form>
+  @if(error()){<p role="alert">{{error()}}</p>}
+  @if(saved()){<p role="status">{{t('saved')}}</p>}
+  @if(busy()){<p role="status">{{t('wait')}}</p>}
+  @if(report();as r){
+    <div class="metrics">
+      @for(k of metrics;track k){<div><small>{{t(k)}}</small><b>{{metric(r.stats,k)}}</b></div>}
+    </div>
+    <small>{{t('manual')}} {{t('counts')}}</small>
+    <section [attr.aria-busy]="busy()">
+      @for(l of r.data;track l.id){
+        <article>
+          <div>
+            <strong>{{title(l)}} · {{l.classCode}}</strong>
+            @if(!mine){<small>{{l.teacherName}} · {{l.teacherCode}}</small>}
+            <small>{{t('planned')}} <bdi dir="ltr">{{l.planned}} – {{l.finish}}</bdi></small>
+            <small>{{t('actual')}} <bdi dir="ltr">{{l.actual || '—'}} – {{l.stopped || '—'}}</bdi></small>
+          </div>
+          <div>
+            <strong>{{t(l.runStatus)}}</strong>
+            @if(l.startedLate){<small>{{t('lateStart')}}</small>}
+            @if(l.endedEarly){<small>{{t('earlyEnd')}}</small>}
+            @if(l.short){<small>{{t('below')}} · {{l.minimumParticipation}}%</small>}
+            <small>{{t('recorded')}} {{minutes(l.elapsedSeconds)}} · {{t('within')}} {{minutes(l.scheduledSeconds)}}</small>
+          </div>
+          <div>
+            <span>{{t(l.status)}}</span>
+            @if(canReview&&l.status==='pending'){
+              <button [disabled]="busy()||!!selected" (click)="choose(l)">{{t('review')}}</button>
+            }
+            @if(!mine&&l.verificationNote){
+              <details><summary>{{t('note')}}</summary><p dir="auto">{{l.verificationNote}}</p>
+                <small>{{l.reviewer}} · {{l.verifiedAt|date:'yyyy-MM-dd HH:mm Z'}}</small>
+              </details>
+            }
+          </div>
+        </article>
+        @if(selected===l){
+          <form ngNoForm (submit)="$event.preventDefault();load(r.page,true)">
+            <fieldset [disabled]="busy()">
+              <label>{{t('decision')}}<select required [(ngModel)]="decision">
+                <option value="">{{t('select')}}</option>
+                @for(v of choices;track v){<option [value]="v">{{t(v)}}</option>}
+              </select></label>
+              <label>{{t('note')}}<textarea rows="2" required maxlength="500" [(ngModel)]="reason"></textarea></label>
+              <button class="primary" [disabled]="!decision||!reason.trim()">{{t('save')}}</button>
+              <button type="button" (click)="choose(null)">{{t('close')}}</button>
+            </fieldset>
+          </form>
+        }
+      }@empty{<p>{{t('empty')}}</p>}
+      @if(r.pages>1){
+        <footer><button [disabled]="busy()||!!selected||r.page<=1" (click)="load(r.page-1)">{{t('previous')}}</button>
+          {{r.page}} / {{r.pages}}
+          <button [disabled]="busy()||!!selected||r.page>=r.pages" (click)="load(r.page+1)">{{t('next')}}</button></footer>
+      }
+    </section>
+  }
+</main>

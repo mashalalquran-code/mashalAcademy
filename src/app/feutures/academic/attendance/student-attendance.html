@@ -1,0 +1,73 @@
+<main [attr.dir]="lang?'rtl':'ltr'" [attr.lang]="['en','ps','fa'][lang]">
+  <header>
+    <div><a routerLink="/academic/my-classes">{{t('classes')}}</a><h1>{{t(id?'attendance':'mineTitle')}}</h1></div>
+    <div class="tools">
+      <select aria-label="English / پښتو / دری" [ngModel]="lang" (ngModelChange)="language($event)">
+        <option [ngValue]="0">English</option><option [ngValue]="1">پښتو</option><option [ngValue]="2">دری</option>
+      </select>
+      <button (click)="load(sheet()?.page||1)" [disabled]="busy()||!!editing">{{t('refresh')}}</button>
+    </div>
+  </header>
+  @if(busy()){<p role="status">{{t('wait')}}</p>}
+  @if(saved()){<p role="status">{{t('saved')}}</p>}
+  @if(error()){<p role="alert">{{error()}} <button (click)="load(1)" [disabled]="busy()">{{t('retry')}}</button></p>}
+  @if(sheet();as s){
+    @if(s.lesson;as lesson){
+      <section>
+        <h2>{{lesson.classCode}} · {{lesson.className}}</h2>
+        <small>{{lesson.startsAt|date:'yyyy-MM-dd HH:mm Z'}} · {{t(lesson.runStatus)}}</small>
+        @if(lesson.writable){<p>{{t('until')}} {{lesson.deadline|date:'yyyy-MM-dd HH:mm Z'}}</p>}
+        @else{<strong>{{t('locked')}}</strong>}
+      </section>
+    }
+    <div class="metrics">
+      <div><small>{{t('rate')}}</small><b>{{s.stats.percentage===null?'—':s.stats.percentage+'%'}}</b></div>
+      <div><small>{{t('summary')}}</small><b>{{s.stats.total}}</b></div>
+      <div><small>{{t('attended')}}</small><b>{{s.stats.attended}}</b></div>
+      <div><small>{{t('absent')}}</small><b>{{s.stats.absent}}</b></div>
+      <div><small>{{t('excused')}}</small><b>{{s.stats.excused}}</b></div>
+      <div><small>{{t('pending')}}</small><b>{{s.stats.pending}}</b></div>
+    </div>
+    <small>{{t('info')}}</small>
+    <section [attr.aria-busy]="busy()">
+      @if(id){
+        <header>
+          <form ngNoForm class="tools" (submit)="$event.preventDefault();search()">
+            <input type="search" maxlength="160" [(ngModel)]="query" [disabled]="busy()||!!editing" [attr.aria-label]="t('studentSearch')" [placeholder]="t('studentSearch')">
+            <button [disabled]="busy()||!!editing">{{t('search')}}</button>
+          </form>
+          @if(s.lesson?.writable&&!applied&&!query.trim()&&s.stats.pending){
+            <button class="primary" [disabled]="busy()||!!editing" (click)="all()">{{t('bulk')}} ({{s.stats.pending}})</button>
+          }
+        </header>
+        @if(editing){<small>{{t('dirty')}}</small>}
+      }
+      @for(r of s.data;track r.enrollmentId||r.id){
+        <article>
+          @if(id){<div><strong>{{r.name}}</strong><small>{{r.studentCode}}</small></div>}
+          @else{<div><strong>{{title(r)}} · {{r.classCode}}</strong><small>{{r.startsAt|date:'yyyy-MM-dd HH:mm Z'}}</small></div>}
+          <span [class]="r.status">{{t(r.status)}}</span>
+          @if(r.reviewLocked){<small>{{t('reviewLock')}}</small>}@else if(s.lesson?.writable){
+            <div class="tools">
+              <select [ngModel]="r.draft" (ngModelChange)="change(r,$event)" [attr.aria-label]="r.name" [disabled]="busy()||(!!editing&&editing!==r)">
+                @if(r.status==='pending'){<option value="pending" disabled>{{t('pending')}}</option>}
+                @for(k of statuses;track k){<option [value]="k">{{t(k)}}</option>}
+              </select>
+              @if(editing===r){
+                <button class="primary" [disabled]="busy()" (click)="mark(r)">{{t('save')}}</button>
+                <button [disabled]="busy()" (click)="change(r,r.status)">{{t('undo')}}</button>
+              }
+            </div>
+          }
+        </article>
+      }@empty{<p>{{t('empty')}}</p>}
+      @if(s.pages>1){
+        <footer>
+          <button [disabled]="busy()||!!editing||s.page<=1" (click)="load(s.page-1)">{{t('previous')}}</button>
+          {{s.page}} / {{s.pages}}
+          <button [disabled]="busy()||!!editing||s.page>=s.pages" (click)="load(s.page+1)">{{t('next')}}</button>
+        </footer>
+      }
+    </section>
+  }
+</main>

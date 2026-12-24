@@ -1,0 +1,80 @@
+<main [attr.dir]="lang?'rtl':'ltr'">
+  <header>
+    <h1>{{t('heading')}}</h1>
+    <select aria-label="English / پښتو / دری" [ngModel]="lang" (ngModelChange)="language($event)">
+      <option [ngValue]="0">English</option><option [ngValue]="1">پښتو</option><option [ngValue]="2">دری</option>
+    </select>
+  </header>
+  @if(busy()){<p role="status">{{t('busy')}}</p>}
+  @if(message()){<p aria-live="polite">{{t(message())}}</p>}
+  @if(!editing){
+    <div class="tools">
+      <button (click)="load()" [disabled]="busy()">{{t('refresh')}}</button>
+      @if(!office){<button class="primary" (click)="open(null)" [disabled]="busy()">{{t('apply')}}</button>}
+    </div>
+    @if(!office){<small>{{t('info')}}</small>}
+    @if(page();as p){
+      <header><h2>{{t('history')}}</h2>
+        <select [ngModel]="state" (ngModelChange)="load(1,'',$event)" [disabled]="busy()" [attr.aria-label]="t('history')">
+          @for(k of filters;track k){<option [value]="k">{{t(k)}}</option>}
+        </select>
+      </header>
+      @for(r of p.data;track r.id){
+        <article>
+          <div>
+            @if(office){<b>{{r.name}} · {{r.studentCode}}</b>}
+            <p>{{t(r.kind)}} @if(r.renewalOf){ · {{t('renew')}} }</p><small>{{r.createdAt}}</small>
+          </div>
+          <div><strong>{{t(r.status)}}</strong>
+            @if(r.points){<p>{{r.points/100}}% · <bdi>{{r.start}} — {{r.finish}}</bdi></p>}
+          </div>
+          @if(office&&(r.status==='submitted'||r.status==='verified')){
+            <button [disabled]="busy()" (click)="open(r)">{{t('review')}}</button>
+          }
+          @if(!office&&r.renewable){<button [disabled]="busy()" (click)="open(r)">{{t('renew')}}</button>}
+          <details class="wide"><summary>{{t('reason')}}</summary><p>{{r.reason}}</p></details>
+          @if(r.note){<p class="wide">{{r.note}}</p>}
+        </article>
+      }@empty{<p>{{t('empty')}}</p>}
+      @if(p.more||p.page>1){
+        <footer><button [disabled]="busy()||p.page===1" (click)="load(p.page-1)">{{t('previous')}}</button>
+        {{p.page}}<button [disabled]="busy()||!p.more" (click)="load(p.page+1)">{{t('next')}}</button></footer>
+      }
+    }
+  }@else{
+    <section>
+      <header><h2>{{t(office?'review':selected?'renew':'apply')}}</h2><button [disabled]="busy()" (click)="close()">{{t('close')}}</button></header>
+      @if(!office){
+        <label>{{t('kind')}}<select [(ngModel)]="kind" [disabled]="busy()||!!selected">
+          <option value="general">{{t('general')}}</option><option value="orphan">{{t('orphan')}}</option>
+        </select></label>
+        @if(selected){<small>{{selected.start}} — {{selected.finish}}</small>}
+        <label>{{t('reason')}}<textarea maxlength="500" [(ngModel)]="reason" [disabled]="busy()"></textarea></label>
+        <label>{{t('file')}}<input type="file" accept="application/pdf" #pdf (change)="pick(pdf)" [disabled]="busy()"></label>
+        <button class="primary" [disabled]="busy()||!file||!reason.trim()" (click)="load(1,'apply')">{{t('apply')}}</button>
+      }@else if(selected;as r){
+        <article><b>{{r.name}} · {{r.studentCode}} · {{t(r.kind)}}</b><p class="wide">{{r.reason}}</p></article>
+        <div class="tools">
+          <button [disabled]="busy()" (click)="load(1,'download')">{{t('download')}}</button>
+          @if(r.status==='submitted'){
+            <button class="primary" [disabled]="busy()||downloaded!==r.id" (click)="load(1,'verified')">{{t('verify')}}</button>
+          }
+        </div>
+        @if(r.status==='verified'){
+          <fieldset [disabled]="busy()">
+            <label>{{t('percent')}}<input inputmode="decimal" maxlength="6" [(ngModel)]="percent" placeholder="50"></label>
+            <label>{{t('start')}}<input type="date" [attr.min]="page()?.today" [(ngModel)]="start"></label>
+            <label>{{t('finish')}}<input type="date" [min]="start" [(ngModel)]="finish"></label>
+          </fieldset>
+        }
+        <label>{{t('note')}}<textarea maxlength="500" [(ngModel)]="reason" [disabled]="busy()"></textarea></label>
+        <footer>
+          <button [disabled]="busy()||!reason.trim()" (click)="load(1,'rejected')">{{t('reject')}}</button>
+          @if(r.status==='verified'){
+            <button class="primary" [disabled]="busy()||!reason.trim()||points<1||points>10000||!start||finish<start" (click)="load(1,'approved')">{{t('approve')}}</button>
+          }
+        </footer>
+      }
+    </section>
+  }
+</main>

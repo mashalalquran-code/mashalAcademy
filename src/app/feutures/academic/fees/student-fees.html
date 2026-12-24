@@ -1,0 +1,92 @@
+<main [attr.dir]="lang?'rtl':'ltr'">
+  <header>
+    <h1>{{t(mine?'mine':'heading')}}</h1>
+    <select aria-label="English / پښتو / دری" [ngModel]="lang" (ngModelChange)="language($event)">
+      <option [ngValue]="0">English</option><option [ngValue]="1">پښتو</option><option [ngValue]="2">دری</option>
+    </select>
+  </header>
+  @if(busy()){<p role="status">{{t('busy')}}</p>}
+  @if(error()){<p role="alert">{{t(error())}}</p>}
+  @if(saved()){<p aria-live="polite">{{t('saved')}}</p>}
+  @if(profile();as p){
+    <header>
+      <div><h2>{{p.person.name}} · {{p.person.studentCode}}</h2><small>{{p.today}} · {{p.zone}}</small></div>
+      <div class="tools">
+        @if(!mine){<button [disabled]="busy()" (click)="load('',list()?.page||1)">{{t('back')}}</button>}
+        <button [disabled]="busy()" (click)="load(student)">{{t('refresh')}}</button>
+      </div>
+    </header>
+    @if(manage){
+      @if(!p.enrollments.length){<article>{{t('noneActive')}}</article>}
+      @else{
+        <form (ngSubmit)="load(student,1,start,true)">
+          <fieldset [disabled]="busy()">
+            <label>{{t('active')}}
+              <select name="group" [(ngModel)]="enrollment" (ngModelChange)="reset()">
+                @for(g of p.enrollments;track g.id){<option [value]="g.id">{{title(g)}} · {{g.classCode}}</option>}
+              </select>
+            </label>
+            <label>{{t('start')}}
+              <input type="date" name="start" [min]="p.today" [ngModel]="start" (change)="load(student,1,dateField.value)" #dateField required>
+            </label>
+            <label>{{t('audience')}}
+              <select name="audience" [(ngModel)]="audience" (ngModelChange)="reset()">
+                @for(k of ['individual','group','family','orphan'];track k){<option [value]="k">{{t(k)}}</option>}
+              </select>
+            </label>
+            <h2 class="wide">{{t('choose')}}</h2>
+            <div class="browse wide">
+              @for(v of rates;track v.id){
+                <button type="button" [class.selected]="policy===v.id" [attr.aria-pressed]="policy===v.id" (click)="reset();policy=v.id">
+                  <strong>{{v.title}}</strong> · {{v.code}} v{{v.version}}
+                  <small>{{t(v.courseId?'exact':'general')}} · {{t(v.cycle)}}</small>
+                  @if(v.childPosition){<small>{{t('rank')}} {{v.childPosition}} · {{(v.siblingPoints||0)/100}}%</small>}<bdi>{{v.net}} {{v.currency}}</bdi>
+                </button>
+              }@empty{<p>{{t(audience==='family'?'missing':'empty')}}</p>}
+            </div>
+            @if(selected;as r){
+              <div class="summary wide">
+                @if(r.awardEnd){<p>{{t('award')}} {{r.awardEnd}} · {{(r.awardPoints||0)/100}}%</p>}
+                {{t('base')}} <bdi>{{r.base}} {{r.currency}}</bdi> ·
+                <strong>{{t('net')}} <bdi>{{r.net}} {{r.currency}}</bdi></strong> · {{t(r.cycle)}}
+              </div>
+              @if(r.trialDays){
+                <p>{{t('trialDays')}} {{r.trialDays}} · {{t('end')}} {{last}}</p>
+              }@else{
+                <label>{{t('end')}}<input type="date" name="end" [min]="start" [attr.max]="r.awardEnd" required [(ngModel)]="end"></label>
+              }
+              <label>{{t('reason')}}<textarea required name="reason" maxlength="500" [(ngModel)]="reason"></textarea></label>
+              <button class="primary" [disabled]="!reason.trim()||!last||last<start||!!(r.awardEnd&&last>r.awardEnd)||dateField.value!==start">{{t('assign')}}</button>
+            }
+          </fieldset>
+        </form>
+      }
+    }
+    <h2>{{t('history')}}</h2><small>{{t('note')}}</small>
+    @for(v of p.history;track v.id){
+      <article>
+        <div><b>{{title(v)}}</b><small>{{v.classCode}} · {{t(v.state)}}</small></div>
+        <div>{{t('base')}} {{v.base}} {{v.currency}}<small>{{t(v.cycle)}}</small></div>
+        <div><strong>{{t('net')}} {{v.net}} {{v.currency}}</strong><small><bdi>{{v.startsOn}} — {{v.endsOn}}</bdi></small></div>
+        @if(!mine){<small class="wide">{{v.title}} v{{v.version}} · {{v.username}} · {{v.reason}}</small>}
+      </article>
+    }@empty{<article>{{t('empty')}}</article>}
+  }@else if(mine){<button [disabled]="busy()" (click)="load()">{{t('refresh')}}</button>}
+  @else{
+    <form (ngSubmit)="load()"><fieldset [disabled]="busy()">
+      <label>{{t('find')}}<input type="search" name="query" maxlength="120" [(ngModel)]="query"></label>
+      <button class="primary">{{t('search')}}</button>
+    </fieldset></form>
+    @if(list();as l){
+      <div class="browse">
+        @for(s of l.data;track s.id){
+          <button [disabled]="busy()" (click)="load(s.id)"><b>{{s.name||s.studentCode}}</b><small>{{s.studentCode}}</small></button>
+        }@empty{<p>{{t('empty')}}</p>}
+      </div>
+      @if(l.page>1||l.more){
+        <footer><button [disabled]="busy()||l.page===1" (click)="load('',l.page-1)">{{t('previous')}}</button>
+          {{l.page}}<button [disabled]="busy()||!l.more" (click)="load('',l.page+1)">{{t('next')}}</button></footer>
+      }
+    }
+  }
+</main>

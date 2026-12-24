@@ -1,3 +1,4 @@
+import { MyClasses } from '../academic/personal/my-classes';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -15,18 +16,18 @@ import { HealthSummary } from '../teacher-management/health-summary';
 type LoadResult<T> = { value:T|null; error:string };
 interface Metric { label:string; value:string|number; detail:string; icon:string; tone?:string; path?:string; }
 const labels:Record<UserRole,{title:string; subtitle:string; planned:string; plannedDetail:string}> = {
-  admin:{title:'Academy overview',subtitle:'Monitor your academy, people and compliance from one place.',planned:'Academic operations',plannedDetail:'Courses, enrollment, attendance, scheduling and finance are not connected yet.'},
-  hr:{title:'People & compliance',subtitle:'Manage teacher onboarding, professional records and official cases.',planned:'Workforce planning',plannedDetail:'Teaching allocations, attendance and payroll will appear when their modules are connected.'},
-  manager:{title:'Operations overview',subtitle:'Track student registration and the operations you are authorized to manage.',planned:'Academic operations',plannedDetail:'Class schedules, enrollment and academic performance are not connected yet.'},
+  admin:{title:'Academy overview',subtitle:'Monitor your academy, people and compliance from one place.',planned:'Academic operations',plannedDetail:'Attendance and finance are not connected yet.'},
+  hr:{title:'People & compliance',subtitle:'Manage teacher onboarding, professional records and official cases.',planned:'Workforce planning',plannedDetail:'Attendance and payroll will appear when their modules are connected.'},
+  manager:{title:'Operations overview',subtitle:'Track student registration and the operations you are authorized to manage.',planned:'Academic operations',plannedDetail:'Academic performance reports are not connected yet.'},
   finance:{title:'Finance workspace',subtitle:'Your secure finance workspace and available account services.',planned:'Financial operations',plannedDetail:'Billing, invoices, payments and payroll have not been implemented. No financial figures are displayed.'},
-  student:{title:'My learning space',subtitle:'Access learning resources, manage your account and contact the academy.',planned:'My classes',plannedDetail:'Course enrollment, lesson schedules, attendance and grades are not connected yet.'},
-  teacher:{title:'Teaching workspace',subtitle:'Review your professional status, conduct and official notices.',planned:'My teaching schedule',plannedDetail:'Class scheduling and verified student ratings are not connected yet.'},
+  student:{title:'My learning space',subtitle:'Access learning resources, manage your account and contact the academy.',planned:'My classes',plannedDetail:'Attendance and grades are not connected yet.'},
+  teacher:{title:'Teaching workspace',subtitle:'Review your professional status, conduct and official notices.',planned:'My teaching schedule',plannedDetail:'Verified student ratings are not connected yet.'},
   parent:{title:'Family workspace',subtitle:'Your secure account and future family learning workspace.',planned:'My children',plannedDetail:'Parent-to-student enrollment links, child progress and family billing have not been implemented.'},
 };
 const iconClasses:Record<string,string>={dashboard:'ri-dashboard-line',users:'ri-team-line','user-plus':'ri-user-add-line',shield:'ri-shield-check-line',file:'ri-file-text-line',mail:'ri-mail-line',message:'ri-message-3-line',search:'ri-search-line',activity:'ri-pulse-line',book:'ri-book-open-line',key:'ri-key-2-line'};
 const reasonText:Record<string,string>={ACCOUNT_NOT_READY:'Account prerequisites are incomplete.',LIFECYCLE_ACCESS_BLOCKED:'Account lifecycle blocks access.',TEACHING_AUTHORIZATION_REQUIRED:'HR teaching authorization is required.',TEACHING_RESTRICTED:'Teaching is restricted.',VALID_CONTRACT_REQUIRED:'A valid approved contract is required.',REQUIRED_DOCUMENTS_MISSING:'Required documents must be approved.',NEW_ASSIGNMENTS_RESTRICTED:'New student assignments are restricted.'};
 
-@Component({selector:'app-workspace-dashboard',standalone:true,imports:[RouterLink,DatePipe,HealthSummary],templateUrl:'./workspace-dashboard.html',styleUrl:'./workspace-dashboard.scss',changeDetection:ChangeDetectionStrategy.OnPush})
+@Component({selector:'app-workspace-dashboard',standalone:true,imports:[MyClasses,RouterLink,DatePipe,HealthSummary],templateUrl:'./workspace-dashboard.html',styleUrl:'./workspace-dashboard.scss',changeDetection:ChangeDetectionStrategy.OnPush})
 export class WorkspaceDashboard {
   readonly auth=inject(AcademyAuthService);
   readonly permissions=inject(PermissionService);
@@ -100,7 +101,8 @@ export class WorkspaceDashboard {
       onCleanup(()=>sub.unsubscribe());
     });
   }
-  refresh(){if(!this.loading())this.refreshes.next();}
+  readonly lessonRefresh=signal(0);
+  refresh(){if(!this.loading()){this.lessonRefresh.update(n=>n+1);this.refreshes.next();}}
   format(s:string){return s.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());}
   percent(count:number,total:number){return total>0?100*count/total:0;}
   hasLink(path:string){return this.links().some(x=>x.path===path);}

@@ -1,0 +1,22 @@
+button,input,select,textarea{background:var(--paper);border:1px solid var(--line);color:inherit;border-radius:10px;font:inherit;max-width:100%;min-height:42px;padding:8px 12px}
+button{cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+button:hover:not(:disabled),button.chosen{background:var(--soft);color:var(--strong);border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:white}
+button:disabled{opacity:.55;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+fieldset{padding:0;margin:0;border:none}
+label{display:grid;gap:5px;font-weight:600}
+input[type=checkbox]{width:18px;accent-color:var(--accent);margin:0}
+dialog{width:min(610px,95vw);max-height:90dvh;overflow:auto;background:var(--paper);color:inherit;position:fixed;inset:0;margin:auto;border:1px solid var(--line);border-radius:18px;padding:clamp(14px,3vw,26px)}
+dialog::backdrop{background:rgb(6 16 35/.58)}
+dialog header{margin-bottom:20px}
+dialog footer{position:sticky;bottom:0;background:var(--paper);padding-block:10px;border-top:1px solid var(--line)}
+.results{max-height:32vh;overflow:auto;gap:6px;padding:4px}
+.results button{text-align:start}
+[role=alert],.ok{padding:10px 12px;background:var(--wash);border-radius:10px;overflow-wrap:anywhere}
+.ok{color:var(--strong);border-inline-start:3px solid var(--accent)}
+.danger,[role=alert]{color:var(--academy-danger,#d34b56)}
+[role=status] i{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:turn .8s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+@media(max-width:640px){input,select,textarea{font-size:16px}button{padding:7px 9px}}
+@media(prefers-reduced-motion:reduce){[role=status] i{animation:none}}

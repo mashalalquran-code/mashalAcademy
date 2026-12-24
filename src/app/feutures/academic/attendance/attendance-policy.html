@@ -1,0 +1,51 @@
+<main [attr.dir]="lang?'rtl':'ltr'" [attr.lang]="['en','ps','fa'][lang]">
+  <header>
+    <h1>{{t('heading')}}</h1>
+    <div>
+      <select aria-label="English / پښتو / دری" [ngModel]="lang" (ngModelChange)="language($event)">
+        <option [ngValue]="0">English</option><option [ngValue]="1">پښتو</option><option [ngValue]="2">دری</option>
+      </select>
+      <button (click)="load()" [disabled]="busy()">{{t('refresh')}}</button>
+    </div>
+  </header>
+  @if(busy()){<p role="status">{{t('wait')}}</p>}
+  @if(error()){<p role="alert">{{error()}}</p>}
+  @if(saved()){<p role="status">{{t('saved')}}</p>}
+  @if(active();as p){
+    <form ngNoForm (submit)="$event.preventDefault();save()" (input)="saved.set(false)">
+      <h2>{{t('version')}} {{p.version}} · {{p.createdAt|date:'yyyy-MM-dd HH:mm'}}</h2>
+      <p>{{t('guide')}}</p>
+      <small>{{t('scope')}}</small>
+      <fieldset [disabled]="busy()">
+        @for(k of fields;track k){
+          <label>{{t(k)}}<input type="number" dir="ltr" [min]="k==='warningDays'?1:0"  step="1" required [max]="bounds[k]" [(ngModel)]="form[k]"></label>
+        }
+      </fieldset>
+      @if(changed.length){
+        <section><h2>{{t('changes')}}</h2>
+          @for(k of changed;track k){<p>{{t(k)}} <bdi dir="ltr">{{p[k]}} → {{form[k]}}</bdi></p>}
+        </section>
+        <label>{{t('reasonText')}}<textarea required maxlength="500" rows="3" [disabled]="busy()" [(ngModel)]="reason"></textarea></label>
+      }
+      <footer>
+        <button type="button" (click)="reset()" [disabled]="busy()||!changed.length">{{t('resetValues')}}</button>
+        <button class="primary" [disabled]="busy()||!changed.length||!reason.trim()">{{t('save')}}</button>
+      </footer>
+    </form>
+    <article>
+      <h2>{{t('history')}}</h2>
+      @if(historyFailed()){<p>{{t('historyError')}} <button (click)="history(1)">{{t('retry')}}</button></p>}
+      @for(v of versions();track v.version){
+        <details>
+          <summary>{{t('version')}} {{v.version}} · {{v.actorUsername||t('system')}} · {{v.createdAt|date:'yyyy-MM-dd HH:mm'}}</summary>
+          <p dir="auto">{{v.reason}}</p>
+          @for(k of fields;track k){<p>{{t(k)}} · <strong>{{v[k]}}</strong></p>}
+        </details>
+      }
+      @if(!historyFailed()&&(page>1||more)){
+        <footer><button (click)="history(page-1)" [disabled]="busy()||page===1">{{t('previous')}}</button>
+          {{page}}<button (click)="history(page+1)" [disabled]="busy()||!more">{{t('next')}}</button></footer>
+      }
+    </article>
+  }
+</main>

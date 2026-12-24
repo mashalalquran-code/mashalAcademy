@@ -1,0 +1,100 @@
+<main [attr.dir]="lang?'rtl':'ltr'">
+  <header>
+    <h1>{{t('heading')}}</h1>
+    <select aria-label="English / پښتو / دری" [ngModel]="lang" (ngModelChange)="language($event)">
+      <option [ngValue]="0">English</option><option [ngValue]="1">پښتو</option><option [ngValue]="2">دری</option>
+    </select>
+  </header>
+  @if(busy()){<p role="status">{{t('busy')}}</p>}
+  @if(error()){<p role="alert">{{t(error())}}</p>}
+  @if(saved()){<p aria-live="polite">{{t('saved')}}</p>}
+  @if(!draft){
+    <form (ngSubmit)="load()">
+      <fieldset [disabled]="busy()">
+        <label>{{t('search')}}<input type="search" name="q" maxlength="120" [(ngModel)]="query"></label>
+        <label>{{t('day')}}<input type="date" name="day" [(ngModel)]="day"></label>
+        <button>{{t('refresh')}}</button>
+        @if(page();as p){@if(manage){<button class="primary" type="button" (click)="edit(p)">{{t('new')}}</button>}}
+      </fieldset>
+    </form>
+  }
+  @if(page();as p){
+    @if(draft;as d){
+      <form ngNoForm (submit)="$event.preventDefault();load(1,true)">
+        <h2>{{t(d.version?'edit':'new')}} · v{{d.version+1}}</h2>
+        <p>{{t('hint')}} · {{p.settings.timeZone}}</p>
+        <fieldset [disabled]="busy()">
+          <label>{{t('code')}}<input dir="ltr" [readonly]="d.version>0" required maxlength="40" pattern="[A-Za-z][A-Za-z0-9\-]{1,39}" placeholder="MATH-01" [(ngModel)]="d.code"></label>
+          <label>{{t('title')}}<input required maxlength="120" [(ngModel)]="d.title"></label>
+          <label>{{t('cycle')}}<select [(ngModel)]="d.cycle">
+            @for(k of ['monthly','lesson','course'];track k){<option [value]="k">{{t(k)}}</option>}
+          </select></label>
+          <label>{{t('courseName')}}<select [(ngModel)]="d.courseId">
+            <option [ngValue]="null" [disabled]="d.cycle==='course'">{{t('any')}}</option>
+            @for(c of p.courses;track c.id){<option [ngValue]="c.id">{{(lang===1?c.namePs:lang===2?c.nameFa:c.nameEn)||c.nameEn}} · {{c.code}}</option>}
+          </select></label>
+          <label>{{t('audience')}}<select [ngModel]="d.audience" (ngModelChange)="change(d,$event)">
+            @for(k of ['individual','group','family','orphan','trial'];track k){<option [value]="k">{{t(k)}}</option>}
+          </select></label>
+          @if(d.audience==='trial'){<label>{{t('trialDays')}}<input type="number" min="1" max="2147483647" required [(ngModel)]="d.trialDays"></label>}
+          <label>{{t('currency')}}<select [(ngModel)]="d.currency">
+            @for(c of p.currencies;track c.code){<option [value]="c.code">{{c.code}}</option>}
+          </select></label>
+          <label>{{t('base')}}<input required maxlength="25" dir="ltr" inputmode="decimal" [(ngModel)]="d.base"></label>
+          <label>{{t('discount')}}<select [(ngModel)]="d.discount" [disabled]="d.audience==='trial'">
+            @for(k of ['none','fixed','percent','waiver'];track k){<option [value]="k">{{t(k)}}</option>}
+          </select></label>
+          @if(d.discount==='fixed'||d.discount==='percent'){
+            <label>{{t(d.discount)}}<input dir="ltr" required maxlength="25" inputmode="decimal" [(ngModel)]="d.value"></label>
+          }
+          <label>{{t('date')}}<input required type="date" [min]="minimum" [(ngModel)]="d.effectiveFrom"></label>
+          @if(d.version){<label>{{t('enabled')}}<input type="checkbox" [(ngModel)]="d.enabled"></label>}
+          <label class="wide">{{t('reason')}}<textarea required maxlength="500" [(ngModel)]="d.reason"></textarea></label>
+          <footer class="wide">
+            <strong>{{t('net')}} · <bdi>{{preview(d)}}</bdi></strong>
+            <button type="button" (click)="draft=null;error.set('')">{{t('cancel')}}</button>
+            <button class="primary" [disabled]="!d.reason.trim()||!d.title.trim()||(d.enabled&&preview(d)==='—')||(d.cycle==='course'&&!d.courseId)">{{t('save')}}</button>
+          </footer>
+        </fieldset>
+      </form>
+    }@else{
+      <small>{{t('day')}} · {{p.day}} · {{p.settings.timeZone}}</small>
+      @for(r of p.data;track r.id){
+        <article>
+          <div><h2>{{r.title}}</h2><small>{{r.code}} · {{r.courseName||t('any')}}</small></div>
+          <div><small>{{t('day')}} · {{p.day}}</small>
+            <strong>@if(r.activeVersion){v{{r.activeVersion}} · {{r.activeEnabled?r.activeNet+' '+r.activeCurrency:t('disabled')}}}@else{—}</strong>
+          </div>
+          <div><small>{{t('latest')}} · v{{r.version}} · {{r.effectiveFrom}}</small>
+            <b>{{r.net}} {{r.currency}} · {{t(r.cycle)}}</b>
+            <small>{{t(r.audience)}} · {{t(r.enabled?'enabled':'disabled')}}</small>
+          </div>
+          <div class="tools">
+            <button [disabled]="busy()" (click)="history(r.code)">{{t('history')}}</button>
+            @if(manage){<button [disabled]="busy()" (click)="edit(p,r)">{{t('edit')}}</button>}
+          </div>
+          @if(open===r.code){
+            <section class="wide">
+              @for(v of versions();track v.id){
+                <div class="entry">
+                  <b>v{{v.version}} · {{v.title}} · {{v.effectiveFrom}} · {{t(v.enabled?'enabled':'disabled')}}</b>
+                  <p>{{v.courseName||t('any')}} · {{t(v.cycle)}} · {{t(v.audience)}}
+                    @if(v.trialDays){ · {{t('trialDays')}} {{v.trialDays}}}
+                  </p>
+                  <p>{{t('base')}} {{v.base}} {{v.currency}} · {{t(v.discount)}}
+                    @if(v.discount==='percent'||v.discount==='fixed'){ {{v.value}} }
+                    · {{t('net')}} {{v.net}} {{v.currency}}</p>
+                  <small>{{v.username}} · {{v.reason}}</small>
+                </div>
+              }
+            </section>
+          }
+        </article>
+      }@empty{<p>{{t('empty')}}</p>}
+      @if(p.more||p.page>1){
+        <footer><button [disabled]="busy()||p.page===1" (click)="load(p.page-1)">{{t('previous')}}</button>
+          {{p.page}}<button [disabled]="busy()||!p.more" (click)="load(p.page+1)">{{t('next')}}</button></footer>
+      }
+    }
+  }
+</main>
